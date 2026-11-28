@@ -5,8 +5,9 @@
 //   const event = buildEvent();                   // all defaults
 //   const event = buildEvent({ seats: 3 });       // override what the test cares about
 //
-// - Every record a test CREATES on a live system starts with E2E_PREFIX, so
-//   leftover data is recognisable and can be cleaned up in bulk.
+// - Every record a test CREATES on a live system starts with runPrefix()
+//   ("E2E-<run id>"), so the run's teardown can delete exactly its own data
+//   without touching records of another run that is still in progress.
 // - Uniqueness comes from a random id, not Date.now(), so parallel workers can't
 //   collide by creating records in the same millisecond.
 // - Set FAKER_SEED to reproduce the same names/emails/etc. across runs (the
@@ -23,6 +24,13 @@ if (process.env.FAKER_SEED) faker.seed(Number(process.env.FAKER_SEED));
 /** Prefix on every record the suite creates on a live system. */
 export const E2E_PREFIX = "E2E";
 
+/**
+ * "E2E-<run id>": identifies this test run's records. config/global-setup.ts sets
+ * E2E_RUN_ID once per run and Playwright passes it to every worker; outside a
+ * Playwright run (e.g. Artillery) it falls back to "local".
+ */
+export const runPrefix = (): string => `${E2E_PREFIX}-${process.env.E2E_RUN_ID ?? "local"}`;
+
 /** A short random id that keeps created records unique across workers and runs. */
 export const uniqueId = (): string => randomUUID().slice(0, 8);
 
@@ -37,7 +45,7 @@ function futureDateTime(days: number): string {
 /** An EventHub event, always in the future and uniquely titled. */
 export function buildEvent(overrides: Partial<EventDetails> = {}): Required<EventDetails> {
   return {
-    title: `${E2E_PREFIX} ${faker.commerce.productAdjective()} Summit ${uniqueId()}`,
+    title: `${runPrefix()} ${faker.commerce.productAdjective()} Summit ${uniqueId()}`,
     description: faker.lorem.sentence(),
     city: faker.location.city(),
     venue: `${faker.company.name()} Hall`,

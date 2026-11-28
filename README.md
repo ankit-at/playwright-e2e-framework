@@ -90,7 +90,8 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Tags, not file lists.** Every test carries exactly one tier tag (`@smoke`, `@regression` or `@perf`) plus type tags (`@ui`, `@api`, `@e2e`, `@mock`, `@security`) from `config/tags.ts`. Runs select by tag, so a new test joins the right run without editing scripts or CI, and `npm run check:tags` (run in CI) fails if a test is missing its tier tag.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
-- **Login once per run.** The `setup-eventhub` project (`tests/eventhub/auth.setup.ts`) logs in and saves `storageState`; the `eventhub` project depends on it and starts every test already signed in. Tests that need their own login opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
+- **Login once per run.** The `setup-eventhub` project (`tests/eventhub/auth.setup.ts`) seeds every EventHub account the suite uses (register-or-login via the API), logs in and saves `storageState`; the `eventhub` project depends on it and starts every test already signed in.
+- **Each run cleans up after itself.** `config/global-setup.ts` gives every run an id, and the factories title created events `E2E-<run id> …`. After all EventHub tests finish (pass or fail), the `teardown-eventhub` project (`tests/eventhub/cleanup.teardown.ts`) deletes exactly those events through the API, which also deletes their bookings. Other runs' data is never touched. This matters because EventHub keeps at most **6 custom events and 9 bookings** per account and silently replaces the oldest, so overlapping runs would otherwise evict each other's events mid-test. Tests that need their own login opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
 
 ---
 
@@ -131,7 +132,7 @@ playwright-e2e-framework/
 │   └── *.json                        # mock payloads (sixEvents / fourEvents)
 ├── tests/                            # specs, one folder per Playwright project
 │   ├── client/                       #   RSA e-commerce: UI, API, hybrid, performance
-│   ├── eventhub/                     #   EventHub UI + IDOR; auth.setup.ts = login setup project
+│   ├── eventhub/                     #   EventHub UI + IDOR; auth.setup.ts (seed + login) / cleanup.teardown.ts
 │   ├── protocommerce/                #   ProtoCommerce login page
 │   └── practice/                     #   standalone widget/practice pages
 ├── artillery/                        # Artillery browser load test (YAML + TS processor + report script)

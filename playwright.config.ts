@@ -54,11 +54,19 @@ export default defineConfig({
   // All run on Chromium: the apps are third-party live sites, so we deliberately
   // don't fan out across browsers on every run (cost + flakiness).
   projects: [
-    // Logs in once per run and saves the session for the `eventhub` project.
+    // Seeds the EventHub accounts and logs in once per run, saving the session
+    // for the `eventhub` project. Its teardown deletes the data this run created.
     {
       name: "setup-eventhub",
       testDir: "./tests/eventhub",
       testMatch: "auth.setup.ts",
+      teardown: "teardown-eventhub",
+      use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
+    },
+    {
+      name: "teardown-eventhub",
+      testDir: "./tests/eventhub",
+      testMatch: "cleanup.teardown.ts",
       use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
     },
     {
