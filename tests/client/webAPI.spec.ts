@@ -39,12 +39,12 @@ test.describe("Web API Testing", { tag: [TAG.smoke, TAG.api] }, () => {
     expect(orderID).toBeTruthy();
 
     const orders = await ecomApi.getOrdersForCustomer(token, customerId);
-    const matchedOrder = orders.find((o) => o["_id"] === orderID);
+    const matchedOrder = orders.find((o) => o._id === orderID);
 
     expect(matchedOrder).toBeTruthy();
-    expect(matchedOrder!["_id"]).toBe(orderID);
-    expect(matchedOrder!["productName"]).toBe(client.productName);
+    expect(matchedOrder!._id).toBe(orderID);
+    expect(matchedOrder!.productName).toBe(client.productName);
 
-    console.log("Order ID:", matchedOrder!["_id"], "Product:", matchedOrder!["productName"]);
+    console.log("Order ID:", matchedOrder!._id, "Product:", matchedOrder!.productName);
   });
 });

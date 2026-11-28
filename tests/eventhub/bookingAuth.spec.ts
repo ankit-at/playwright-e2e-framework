@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import testData from "../../config/testData";
 import { EventHubApi } from "../../api/eventHubApi";
+import { expectJson } from "../../api/http";
+import { EventHubAuth, EventHubEventList, EventHubBookingCreated } from "../../api/schemas";
 import { LoginPage, BookingDetailsPage } from "../../pages/eventhub";
 import { TAG } from "../../config/tags";
 
@@ -20,18 +22,16 @@ test.describe("Booking authorization — cross-user access is denied (IDOR)", { 
     const loginRes = await api.login(users.yahoo);
     expect(loginRes.status()).toBe(200);
 
-    const { token } = await loginRes.json();
-    expect(token).toBeTruthy();
+    const { token } = await expectJson(loginRes, EventHubAuth, "POST /auth/login");
 
     // Step 2 — Get events
     const eventsRes = await api.getEvents(token);
     expect(eventsRes.status()).toBe(200);
 
-    const eventsBody = await eventsRes.json();
-    const events = eventsBody.data || [];
+    const { data: events } = await expectJson(eventsRes, EventHubEventList, "GET /events");
     expect(events.length).toBeGreaterThan(0);
 
-    let yahooBookingId: string | undefined;
+    let yahooBookingId: string | number | undefined;
 
     // Step 3 — Try booking events until one succeeds
     for (const event of events) {
@@ -47,8 +47,8 @@ test.describe("Booking authorization — cross-user access is denied (IDOR)", { 
       // Do not log the raw booking response — it echoes customerEmail/customerPhone.
 
       if (bookingRes.ok()) {
-        const bookingBody = await bookingRes.json();
-        yahooBookingId = bookingBody.data?.id;
+        const booking = await expectJson(bookingRes, EventHubBookingCreated, "POST /bookings");
+        yahooBookingId = booking.data.id;
         break;
       }
     }

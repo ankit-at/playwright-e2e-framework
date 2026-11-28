@@ -1,6 +1,8 @@
 import { test as teardown } from "@playwright/test";
 import testData from "../../config/testData";
 import { EventHubApi } from "../../api/eventHubApi";
+import { expectJson } from "../../api/http";
+import { EventHubEventList } from "../../api/schemas";
 import { runPrefix } from "../../test-data/factories";
 
 /**
@@ -26,11 +28,13 @@ teardown("delete this run's EventHub events", async ({ request }) => {
 
   // The account holds at most 6 custom events plus the demo ones: one page is enough.
   const res = await api.getEvents(token, { page: 1, limit: 100 });
-  if (!res.ok()) {
-    console.warn(`[cleanup] Could not list events (HTTP ${res.status()}); nothing deleted.`);
+  let events;
+  try {
+    ({ data: events } = await expectJson(res, EventHubEventList, "GET /events"));
+  } catch (error) {
+    console.warn(`[cleanup] ${(error as Error).message}; nothing deleted.`);
     return;
   }
-  const events = ((await res.json()).data ?? []) as Array<{ id: number; title: string; isStatic?: boolean }>;
   const ours = events.filter((e) => !e.isStatic && e.title.startsWith(`${prefix} `));
 
   const failed: string[] = [];

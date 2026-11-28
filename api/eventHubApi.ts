@@ -1,13 +1,16 @@
 import type { APIRequestContext } from "@playwright/test";
 import testData from "../config/testData";
+import { expectJson } from "./http";
+import { EventHubAuth } from "./schemas";
 
 export type Credentials = { email: string; password: string };
 
 /**
  * EventHubApi — thin service client for the EventHub REST API
  * (api.eventhub.rahulshettyacademy.com). Methods that mirror a single endpoint
- * return the raw `APIResponse` so the spec owns every assertion (ok + parse);
- * `ensureAccount` is the one convenience that resolves a token.
+ * return the raw `APIResponse` so the spec owns every assertion — parse them with
+ * expectJson() and a schema from api/schemas.ts; `ensureAccount` is the one
+ * convenience that resolves a token.
  */
 export class EventHubApi {
   private readonly request: APIRequestContext;
@@ -43,7 +46,7 @@ export class EventHubApi {
   async ensureAccount(user: Credentials): Promise<string> {
     const register = await this.register(user);
     if (register.ok()) {
-      return (await register.json()).token;
+      return (await expectJson(register, EventHubAuth, "POST /auth/register")).token;
     }
 
     // Most likely already registered from a previous run → log in instead.
@@ -54,7 +57,7 @@ export class EventHubApi {
           `(register=${register.status()}, login=${login.status()})`,
       );
     }
-    return (await login.json()).token;
+    return (await expectJson(login, EventHubAuth, "POST /auth/login")).token;
   }
 
   /**

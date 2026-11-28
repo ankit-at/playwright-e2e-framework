@@ -86,6 +86,7 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **One `test` for every spec.** `fixtures/index.ts` merges the per-app fixture sets with `mergeTests()`, so any spec can request any page object or API client by name (`clientLoginPage`, `eventHubApi`, `productsPage`, …). Fixtures stay lazy, and names are unique across apps.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
+- **Checked API responses.** Every response the suite relies on goes through `expectJson(res, Schema, "POST /path")` (`api/http.ts`). A non-2xx status fails at once with the API's own message, and the body is validated against a zod contract in `api/schemas.ts`, so a removed or retyped field fails with its path (`data[0].id: expected number`) instead of an `undefined` later. Error messages never include raw bodies, which can echo personal data.
 - **Data factories, not hard-coded data.** `test-data/factories.ts` builds realistic, unique records with faker (`buildEvent()`, `buildCustomer()`, `buildCard()`, each with overrides). Created records start with `E2E` and carry a random id, so parallel runs never collide and leftovers are easy to find; event dates are always in the future. Set `FAKER_SEED` to reproduce the same names and emails. Page objects take complete data objects and hold no default values.
 - **Tags, not file lists.** Every test carries exactly one tier tag (`@smoke`, `@regression` or `@perf`) plus type tags (`@ui`, `@api`, `@e2e`, `@mock`, `@security`) from `config/tags.ts`. Runs select by tag, so a new test joins the right run without editing scripts or CI, and `npm run check:tags` (run in CI) fails if a test is missing its tier tag.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
@@ -107,6 +108,8 @@ playwright-e2e-framework/
 │   ├── tags.ts                       # tag vocabulary (@smoke/@regression/@perf + type tags)
 │   └── testData.ts                   # frozen object merging the two (what specs import)
 ├── api/
+│   ├── http.ts                       # expectJson(): status check + contract validation, PII-safe errors
+│   ├── schemas.ts                    # zod API contracts for every response the suite relies on
 │   ├── eventHubApi.ts                # EventHub REST service client
 │   └── ecomApi.ts                    # rahulshettyacademy /api/ecom service client
 ├── mocks/
