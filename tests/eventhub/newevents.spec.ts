@@ -1,23 +1,21 @@
 import { test, expect } from "../../fixtures";
 import { TAG } from "../../config/tags";
-import { buildEvent, buildCustomer } from "../../test-data/factories";
+import { buildCustomer } from "../../test-data/factories";
 
-// Same end-to-end flow as events.spec.ts, kept as a separate scenario. Login is
-// handled once per worker by the authenticated fixture; the spec only arranges
-// (via page objects) and asserts.
+// The booking flow through the UI. The event is seeded through the API
+// (seedEvent): this test is about booking, and creating an event through the
+// admin form is already covered by events.spec.ts.
 test("End to End Event Booking Flow", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
   page,
-  adminEventsPage,
+  seedEvent,
   eventsPage,
   bookingPage,
   myBookingsPage,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(60000);
 
-  const event = buildEvent();
+  const event = await seedEvent();
   const eventTitle = event.title;
-  await adminEventsPage.createEvent(event);
-  await expect(adminEventsPage.successToast).toBeVisible();
 
   await eventsPage.open();
   const matchedCard = eventsPage.cardByTitle(eventTitle);

@@ -1,7 +1,9 @@
 import type { APIRequestContext } from "@playwright/test";
 import testData from "../config/testData";
 import { expectJson } from "./http";
-import { EventHubAuth } from "./schemas";
+import { EventHubAuth, EventHubEventCreated, EventHubBookingCreated } from "./schemas";
+import type { EventHubCreatedEventT, EventHubBookingT } from "./schemas";
+import type { EventDetails } from "../pages/eventhub/adminEvents.page";
 
 export type Credentials = { email: string; password: string };
 
@@ -69,6 +71,45 @@ export class EventHubApi {
       headers: this.authHeaders(token),
       params,
     });
+  }
+
+  /**
+   * POST /events — create an event as the token's user (the same request body the
+   * admin form sends). Build `event` with buildEvent(). Returns the created event.
+   */
+  async createEvent(token: string, event: EventDetails): Promise<EventHubCreatedEventT> {
+    const res = await this.request.post(`${this.apiURL}/events`, {
+      headers: this.authHeaders(token),
+      data: {
+        title: event.title,
+        description: event.description,
+        category: "Conference",
+        venue: event.venue,
+        city: event.city,
+        eventDate: new Date(event.dateTime).toISOString(),
+        price: Number(event.price),
+        totalSeats: Number(event.seats),
+        imageUrl: "",
+      },
+    });
+    return (await expectJson(res, EventHubEventCreated, "POST /events")).data;
+  }
+
+  /** POST /bookings for `quantity` tickets; returns the created booking (with bookingRef). */
+  async bookEvent(
+    token: string,
+    eventId: string | number,
+    customer: { name: string; email: string; phone: string },
+    quantity = 1,
+  ): Promise<EventHubBookingT> {
+    const res = await this.createBooking(token, {
+      eventId,
+      customerName: customer.name,
+      customerEmail: customer.email,
+      customerPhone: customer.phone,
+      quantity,
+    });
+    return (await expectJson(res, EventHubBookingCreated, "POST /bookings")).data;
   }
 
   /** DELETE /events/:id (owner only). Also deletes the event's bookings. */
