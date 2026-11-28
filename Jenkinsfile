@@ -63,6 +63,7 @@ pipeline {
             environment {
                 RSA_EMAIL    = credentials('RSA_EMAIL')
                 RSA_PASSWORD = credentials('RSA_PASSWORD')
+                REQUIRED_SECRETS = 'RSA_EMAIL,RSA_PASSWORD'
             }
             steps {
                 sh 'npx playwright test tests/performance.spec.ts --reporter=line'

@@ -7,13 +7,16 @@ import dotenv from "dotenv";
  * In CI the variables are provided as GitHub Actions / Jenkins secrets instead, so
  * the missing .env is fine there. See .env.example for the required variables.
  */
-dotenv.config({ path: path.resolve(__dirname, ".env") });
+dotenv.config({ path: path.resolve(__dirname, ".env"), quiet: true });
 
 /**
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
   testDir: "./tests",
+
+  // Validates ENV + credentials once, before any test runs (see config/env.ts).
+  globalSetup: "./config/global-setup.ts",
 
   // Prevents a stray test.only from silently disabling the entire suite on CI
   forbidOnly: !!process.env.CI,
