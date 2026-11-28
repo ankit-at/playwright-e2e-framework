@@ -12,7 +12,6 @@ node_modules/
 .claude/
 /allure-report/
 /allure-results/
-state.json
 results/junit.xml
 .npm-cache
 

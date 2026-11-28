@@ -37,7 +37,7 @@ A full-stack test automation suite written in **strict TypeScript** (Playwright 
 - **Type Safety & Linting** — `tsc --noEmit` + `typescript-eslint` keep the suite clean.
 - **CI/CD** — automated on-push and nightly pipelines on both **GitHub Actions** and **Jenkins**.
 
-> **41 tests across 19 spec files**, all running on a single Chromium project against live practice sites.
+> **39 tests across 18 spec files**, all running on a single Chromium project against live practice sites.
 
 ---
 
@@ -76,15 +76,15 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
    │
    ├─►  api/        request-context service clients (EventHubApi, EcomApi) — seed state
    ├─►  mocks/      page.route stubs (empty-state / fixed-payload responses)
-   └─►  config/     single source of test data — URLs, credentials, payloads per app
-                      (credentials injected from env via utils/readProperties.ts)
+   └─►  config/     typed config per environment (environments/<env>.ts) + secrets
+                      from env, validated with zod (env.ts), merged in testData.ts
 ```
 
 **Key principles**
 
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
-- **Single source of test data.** `config/testData.ts` reads every `.properties`/JSON file once; credentials still resolve from the environment via `utils/readProperties.ts`.
+- **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **Per-worker authentication.** EventHub logs in once per worker and reuses `storageState` (see `utils/auth.ts`) — a major speed-up and a common flakiness source removed.
 
 ---
@@ -94,7 +94,10 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 ```
 playwright-e2e-framework/
 ├── config/
-│   └── testData.ts                   # single source of per-app data / URLs / credentials
+│   ├── environments/                 # typed, non-secret config per environment (qa.ts, …)
+│   ├── env.ts                        # ENV selection + zod-validated credentials
+│   ├── global-setup.ts               # fails fast on missing credentials
+│   └── testData.ts                   # frozen object merging the two (what specs import)
 ├── api/
 │   ├── eventHubApi.ts                # EventHub REST service client
 │   └── ecomApi.ts                    # rahulshettyacademy /api/ecom service client
@@ -113,11 +116,10 @@ playwright-e2e-framework/
 │   └── automationPractice/  datepicker/  angularPractice/  uploadDownload/
 │                                     #   one folder per app, each with an index.ts barrel
 ├── utils/
-│   ├── readProperties.ts             # low-level .properties parser (env-aware)
 │   ├── auth.ts                       # EventHub per-worker storageState seeding
 │   ├── links.ts                      # broken-link sweeper
 │   └── perf.ts                       # percentile / summary stats for the perf benchmark
-├── test-data/                        # raw data: .properties files + JSON payloads
+├── test-data/                        # JSON mock payloads (sixEvents / fourEvents)
 ├── tests/                            # Playwright specs (UI, API, performance) — *.spec.ts
 ├── artillery/                        # Artillery browser load test (YAML + TS processor + report script)
 ├── k6/                               # k6 API + browser load tests (TS, bundled via esbuild)
@@ -126,7 +128,6 @@ playwright-e2e-framework/
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
 ├── .env.example                      # credential template — copy to .env (gitignored)
-├── auth.json                         # empty storageState placeholder used by a few specs
 ├── playwright.config.ts              # Playwright config (single chromium project, testIdAttribute)
 ├── playwright.service.config.ts      # optional Azure Playwright Workspaces (cloud parallel run)
 ├── tsconfig.json                     # strict type-checking config (tsc --noEmit)
@@ -221,8 +222,9 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 
 `.github/workflows/playwright.yml` runs on **push** (`main`, `feature/**`), **pull requests**, **nightly** (02:00 UTC), and **manual dispatch**.
 
-- A secret-free **`validate`** job runs on every push and PR (including Dependabot / fork PRs): `npm ci`, `npm run typecheck`, `npm run lint` and `npx playwright test --list`.
-- The main **`test`** job runs the full suite on GitHub's runners with a locally installed Chromium, using the app-login secrets. It is skipped for Dependabot and fork PRs, which don't get secrets. The [Azure Playwright Workspaces](https://aka.ms/pww) steps are kept in the workflow but **commented out** (the service principal has no active subscription). See the comments in `playwright.yml` for how to switch back.
+- A secret-free **`validate`** job (type-check, lint, `playwright test --list`) runs on every push and PR, including Dependabot and fork PRs.
+- The main **`test`** job installs Chromium on the GitHub-hosted runner and runs the suite with the app-login secrets. It is skipped for Dependabot and fork PRs, which have no access to secrets.
+- The **[Azure Playwright Workspaces](https://aka.ms/pww)** steps (`--config=playwright.service.config.ts --workers=5`, authenticated via `azure/login` + `AZURE_SECRET` and `PLAYWRIGHT_SERVICE_URL`) are kept in the workflow but **commented out** until an Azure subscription is attached.
 - Node 24, least-privilege `GITHUB_TOKEN` (`contents: read`), `NODE_OPTIONS=--disable-warning=DEP0040`.
 - The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are deliberately not published (reproduce failures locally instead).
 - A separate **`load-tests`** job runs the performance benchmark (with its own local Chromium) on **schedule / manual only**, so it never blocks a PR.
@@ -248,7 +250,7 @@ Runs nightly at 2 AM (cron) and on demand. Post-build: JUnit XML published, HTML
 
 ### Azure Playwright Workspaces
 
-`playwright.service.config.ts` wraps the base config to run tests on Microsoft's hosted browser grid for massive parallelism. CI doesn't currently use it (see the disabled steps above). To run against it locally, authenticate to Azure and pass the service config:
+`playwright.service.config.ts` wraps the base config to run tests on Microsoft's hosted browser grid for massive parallelism (currently disabled in CI — see above). To run against it locally, authenticate to Azure and pass the service config:
 
 ```bash
 npx playwright test --config=playwright.service.config.ts
@@ -271,7 +273,7 @@ npx allure open allure-report
 
 ## Environment Variables
 
-Credentials are **never committed** — the `.properties` files leave them blank and they are injected from the environment (a gitignored `.env` locally; GitHub Actions / Jenkins secrets in CI). Copy `.env.example` to `.env` and fill in:
+Credentials are **never committed** — they come only from the environment (a gitignored `.env` locally; GitHub Actions / Jenkins secrets in CI). Copy `.env.example` to `.env` and fill in:
 
 | Variable | Used by |
 | --- | --- |
@@ -280,7 +282,13 @@ Credentials are **never committed** — the `.properties` files leave them blank
 | `YAHOO_EMAIL` / `YAHOO_PASSWORD` | EventHub booking persona (bookingAuth) |
 | `GMAIL_EMAIL` / `GMAIL_PASSWORD` | EventHub booking persona (bookingAuth) |
 
-At runtime `config/testData.ts` resolves these through `utils/readProperties.ts`; in Jenkins they are bound per-stage via the `credentials()` helper.
+| `ENV` | Target environment, a file in `config/environments/` (default `qa`) |
+| `REQUIRED_SECRETS` | Optional: check only these secrets (used by the performance jobs) |
+| `SKIP_SECRETS_CHECK` | Optional: `1` skips the credential check (login-free tests only) |
+
+`config/env.ts` validates these with zod, and `config/global-setup.ts` stops the run before any test starts if one is missing, naming it (never printing values). `playwright test --list` and type-checking need no secrets. In Jenkins they are bound per-stage via the `credentials()` helper.
+
+To add an environment, create `config/environments/<name>.ts` (typed by `EnvironmentConfig`), register it in `config/environments/index.ts`, and run with `ENV=<name>`.
 
 ---
 
