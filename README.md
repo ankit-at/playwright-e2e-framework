@@ -86,6 +86,7 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **One `test` for every spec.** `fixtures/index.ts` merges the per-app fixture sets with `mergeTests()`, so any spec can request any page object or API client by name (`clientLoginPage`, `eventHubApi`, `productsPage`, …). Fixtures stay lazy, and names are unique across apps.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
+- **Tags, not file lists.** Every test carries exactly one tier tag (`@smoke`, `@regression` or `@perf`) plus type tags (`@ui`, `@api`, `@e2e`, `@mock`, `@security`) from `config/tags.ts`. Runs select by tag, so a new test joins the right run without editing scripts or CI, and `npm run check:tags` (run in CI) fails if a test is missing its tier tag.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
 - **Login once per run.** The `setup-eventhub` project (`tests/eventhub/auth.setup.ts`) logs in and saves `storageState`; the `eventhub` project depends on it and starts every test already signed in. Tests that need their own login opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
@@ -101,6 +102,7 @@ playwright-e2e-framework/
 │   ├── env.ts                        # ENV selection + zod-validated credentials
 │   ├── global-setup.ts               # fails fast on missing credentials
 │   ├── authState.ts                  # where setup projects save logged-in sessions
+│   ├── tags.ts                       # tag vocabulary (@smoke/@regression/@perf + type tags)
 │   └── testData.ts                   # frozen object merging the two (what specs import)
 ├── api/
 │   ├── eventHubApi.ts                # EventHub REST service client
@@ -132,6 +134,7 @@ playwright-e2e-framework/
 ├── artillery/                        # Artillery browser load test (YAML + TS processor + report script)
 ├── k6/                               # k6 API + browser load tests (TS, bundled via esbuild)
 ├── mcp/server.ts                     # MCP server exposing list/run/typecheck/lint tools (.mcp.json)
+├── scripts/check-tags.ts             # CI check: every test has exactly one tier tag
 ├── patches/                          # patch-package fixes applied on `npm install` (postinstall)
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
@@ -180,10 +183,12 @@ cp .env.example .env   # then fill in the values (see Environment Variables)
 
 ```bash
 # Full suite
-npm test                       # → npx playwright test
+npm test                       # smoke + regression (everything except @perf)
 
-# Smoke only — the two most critical suites (API + booking auth)
-npm run test:smoke
+# By tag
+npm run test:smoke             # @smoke: fast, high-value checks (one or more per app)
+npm run test:regression        # @regression: the broader functional suite
+npx playwright test --grep "@api|@security"   # any tag expression
 
 # A single spec
 npx playwright test tests/client/webAPI.spec.ts
@@ -309,6 +314,7 @@ To add an environment, create `config/environments/<name>.ts` (typed by `Environ
 npm run typecheck   # tsc --noEmit against tsconfig.json (strict)
 npm run lint        # eslint . (typescript-eslint)
 npm run lint:fix    # auto-fix
+npm run check:tags  # every test has exactly one tier tag (@smoke / @regression / @perf)
 ```
 
 ESLint uses the **flat config** format in `eslint.config.js` (`typescript-eslint` recommended rules for `.ts`; the config file itself stays CommonJS `.js`).

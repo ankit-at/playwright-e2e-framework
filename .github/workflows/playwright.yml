@@ -44,6 +44,8 @@ jobs:
         run: npm run lint
       - name: Verify all tests resolve
         run: npx playwright test --list
+      - name: Every test has exactly one tier tag
+        run: npm run check:tags
 
   test:
     # Skip on Dependabot / fork PRs: they have no access to the app login secrets
@@ -75,7 +77,8 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run tests
-        run: npx playwright test
+        # Smoke + regression. @perf runs only in the scheduled load-tests job below.
+        run: npx playwright test --grep-invert @perf
         env:
           CI: true
           # Credentials — set in GitHub → Settings → Secrets and variables → Actions.
@@ -157,7 +160,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run performance tests
-        run: npx playwright test tests/client/performance.spec.ts --reporter=line
+        run: npx playwright test --grep @perf --reporter=line
         env:
           REQUIRED_SECRETS: RSA_EMAIL,RSA_PASSWORD
           CI: true

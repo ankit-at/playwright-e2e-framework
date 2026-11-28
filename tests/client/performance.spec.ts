@@ -3,6 +3,7 @@ import type { Browser, Page } from "@playwright/test";
 import testData from "../../config/testData";
 import { summarize, writeJson, appendTrendCsv } from "../../utils/perf";
 import { LoginPage, DashboardPage } from "../../pages/client";
+import { TAG } from "../../config/tags";
 
 /**
  * Browser performance benchmark for the /client login flow.
@@ -111,7 +112,7 @@ async function runIteration(browser: Browser): Promise<Record<string, number | n
   }
 }
 
-test("Login flow performance benchmark", async ({ browser }) => {
+test("Login flow performance benchmark", { tag: [TAG.perf] }, async ({ browser }) => {
   test.setTimeout(RUNS * 45_000);
 
   const samples: Array<Record<string, number | null>> = [];

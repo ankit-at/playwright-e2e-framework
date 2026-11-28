@@ -1,5 +1,6 @@
 import ExcelJs from "exceljs";
 import { test, expect } from "../../fixtures";
+import { TAG } from "../../config/tags";
 
 /**
  * Find `searchText` in Sheet1 and overwrite the cell `change.colChange` columns
@@ -40,7 +41,7 @@ function readExcel(
   return output;
 }
 
-test("Upload download excel validation", async ({ uploadDownloadPage }, testInfo) => {
+test("Upload download excel validation", { tag: [TAG.regression, TAG.ui] }, async ({ uploadDownloadPage }, testInfo) => {
   const textSearch = "Mango";
   const updateValue = "350";
 

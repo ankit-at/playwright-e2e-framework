@@ -1,23 +1,24 @@
 import { test, expect } from "../../fixtures";
 import { LoginPage } from "../../pages/protocommerce";
 import testData from "../../config/testData";
+import { TAG } from "../../config/tags";
 
 const proto = testData.protocommerce;
 
-test("Verify Invalid username and password", async ({ protoLoginPage }) => {
+test("Verify Invalid username and password", { tag: [TAG.smoke, TAG.ui] }, async ({ protoLoginPage }) => {
   await protoLoginPage.login(proto.invalid.username, proto.invalid.password);
 
   await expect(protoLoginPage.errorBanner).toHaveText(proto.invalid.errorMessage);
 });
 
-test("Verify valid username and password", async ({ protoLoginPage, productsPage }) => {
+test("Verify valid username and password", { tag: [TAG.regression, TAG.ui] }, async ({ protoLoginPage, productsPage }) => {
   await protoLoginPage.login(proto.credentials.username, proto.credentials.password);
 
   await productsPage.firstProduct().click();
   await expect(productsPage.page).toHaveTitle(proto.dashboardTitle);
 });
 
-test("verify all products are displayed", async ({ protoLoginPage, productsPage }) => {
+test("verify all products are displayed", { tag: [TAG.regression, TAG.ui] }, async ({ protoLoginPage, productsPage }) => {
   await protoLoginPage.login(proto.credentials.username, proto.credentials.password);
 
   await productsPage.firstProduct().waitFor();
@@ -26,7 +27,7 @@ test("verify all products are displayed", async ({ protoLoginPage, productsPage 
   expect(productNames.length).toBeGreaterThan(0);
 });
 
-test("UI Basics Elements Handling", async ({ protoLoginPage }) => {
+test("UI Basics Elements Handling", { tag: [TAG.regression, TAG.ui] }, async ({ protoLoginPage }) => {
   await protoLoginPage.open();
   await expect(protoLoginPage.page).toHaveTitle(/Rahul Shetty Academy/);
 
@@ -57,7 +58,7 @@ test("UI Basics Elements Handling", async ({ protoLoginPage }) => {
   await expect(protoLoginPage.documentsLink).toHaveAttribute("class", "blinkingText");
 });
 
-test("Child Window Handling", async ({ browser }) => {
+test("Child Window Handling", { tag: [TAG.regression, TAG.ui] }, async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   const loginPage = new LoginPage(page);

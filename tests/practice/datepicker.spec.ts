@@ -1,9 +1,10 @@
 import { test, expect } from "../../fixtures";
 import testData from "../../config/testData";
+import { TAG } from "../../config/tags";
 
 const { date } = testData.datepicker;
 
-test.describe("Date Picker", () => {
+test.describe("Date Picker", { tag: [TAG.regression, TAG.ui] }, () => {
   test.beforeEach(async ({ datePickerPage }) => {
     await datePickerPage.open();
   });

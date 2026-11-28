@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures";
 import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../../pages/eventhub";
+import { TAG } from "../../config/tags";
 
 /**
  * Arrange: create a fresh event and book `tickets` of it, landing on the
@@ -60,7 +61,7 @@ async function openDetailsAndValidateRef(
   expect(bookingRef.charAt(0)).toBe(eventTitle.charAt(0));
 }
 
-test("Check Eligibility for Refund when non-group ticket is booked", async ({
+test("Check Eligibility for Refund when non-group ticket is booked", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
   page,
   adminEventsPage,
   eventsPage,
@@ -82,7 +83,7 @@ test("Check Eligibility for Refund when non-group ticket is booked", async ({
   );
 });
 
-test("Check Eligibility for Refund when group ticket is booked", async ({
+test("Check Eligibility for Refund when group ticket is booked", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
   page,
   adminEventsPage,
   eventsPage,

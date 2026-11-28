@@ -2,12 +2,13 @@ import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import { findBrokenLinks } from "../../utils/links";
 import { AutomationPracticePage } from "../../pages/automationPractice";
+import { TAG } from "../../config/tags";
 
 let page: Page;
 let context: BrowserContext;
 let practice: AutomationPracticePage;
 
-test.describe("Happy Flow (shared session)", () => {
+test.describe("Happy Flow (shared session)", { tag: [TAG.regression, TAG.ui] }, () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async ({ browser }) => {

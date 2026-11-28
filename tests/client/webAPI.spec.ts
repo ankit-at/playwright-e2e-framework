@@ -2,10 +2,11 @@ import { test, expect, request } from "@playwright/test";
 import type { APIRequestContext } from "@playwright/test";
 import testData from "../../config/testData";
 import { EcomApi } from "../../api/ecomApi";
+import { TAG } from "../../config/tags";
 
 const client = testData.client;
 
-test.describe("Web API Testing", () => {
+test.describe("Web API Testing", { tag: [TAG.smoke, TAG.api] }, () => {
   // Order placement depends on the token from beforeAll — run serially.
   test.describe.configure({ mode: "serial" });
 

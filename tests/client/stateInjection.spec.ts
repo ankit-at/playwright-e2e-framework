@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import testData from "../../config/testData";
 import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../../pages/client";
+import { TAG } from "../../config/tags";
 
 const client = testData.client;
 
@@ -15,7 +16,7 @@ let cart: CartPage;
 let payment: PaymentPage;
 let orders: OrdersPage;
 
-test.describe("API Testing Part2", () => {
+test.describe("API Testing Part2", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async ({ browser }, testInfo) => {
