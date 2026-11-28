@@ -1,6 +1,6 @@
-import { test, expect } from "../../fixtures/eventhub.fixtures";
+import { test, expect } from "../../fixtures";
 
-// Login happens once per worker via the authenticated fixture (fixtures/eventhub.fixtures.ts),
+// Login happens once per run in the setup-eventhub project (tests/eventhub/auth.setup.ts),
 // so this test starts already signed in. All UI interaction goes through page
 // objects; the spec is arrange + assertions only.
 test("create event via UI, book it, and verify seat reduction", async ({

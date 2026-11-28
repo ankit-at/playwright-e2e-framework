@@ -1,4 +1,4 @@
-import { test, expect } from "../../fixtures/practice.fixtures";
+import { test, expect } from "../../fixtures";
 
 test("should have correct title", async ({ page, automationPracticePage: practice }) => {
   await practice.open();

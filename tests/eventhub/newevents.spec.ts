@@ -1,4 +1,4 @@
-import { test, expect } from "../../fixtures/eventhub.fixtures";
+import { test, expect } from "../../fixtures";
 
 // Same end-to-end flow as events.spec.ts, kept as a separate scenario. Login is
 // handled once per worker by the authenticated fixture; the spec only arranges
