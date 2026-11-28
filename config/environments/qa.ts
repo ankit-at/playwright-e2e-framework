@@ -28,8 +28,8 @@ export const qa: EnvironmentConfig = {
       errorMessage: "Incorrect email or password.",
     },
   },
+  practiceSitesURL: "https://rahulshettyacademy.com",
   protocommerce: {
-    baseURL: "https://rahulshettyacademy.com/loginpagePractise",
     dashboardTitle: "ProtoCommerce",
     invalid: {
       username: "incorrect_username",
@@ -37,15 +37,11 @@ export const qa: EnvironmentConfig = {
       errorMessage: "Incorrect username/password.",
     },
   },
-  automationPractice: { baseURL: "https://rahulshettyacademy.com/AutomationPractice/" },
   datepicker: {
-    baseURL: "https://rahulshettyacademy.com/seleniumPractise/#/offers",
     date: { day: "25", month: "December", year: "2026" },
   },
   angularForm: {
-    baseURL: "https://rahulshettyacademy.com/angularpractice/",
     successMessage: "Success! The Form has been submitted successfully!.",
     form: { name: "Ankit", gender: "Female", birthday: "1990-01-01" },
   },
-  uploadDownload: { baseURL: "https://rahulshettyacademy.com/upload-download-test/index.html" },
 };

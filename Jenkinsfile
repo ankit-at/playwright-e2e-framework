@@ -66,7 +66,7 @@ pipeline {
                 REQUIRED_SECRETS = 'RSA_EMAIL,RSA_PASSWORD'
             }
             steps {
-                sh 'npx playwright test tests/performance.spec.ts --reporter=line'
+                sh 'npx playwright test tests/client/performance.spec.ts --reporter=line'
             }
         }
     }

@@ -9,7 +9,7 @@ export class EventsPage extends EventHubPage {
   readonly sandboxBanner = this.page.getByText(/sandbox holds up to/i);
 
   async open(): Promise<void> {
-    await this.actions.goto(`${this.baseURL}/events`);
+    await this.actions.goto("/events");
   }
 
   cardByTitle(title: string): Locator {

@@ -1,11 +1,15 @@
 import { test, expect } from "@playwright/test";
-import testData from "../config/testData";
-import { EventHubApi } from "../api/eventHubApi";
-import { LoginPage, BookingDetailsPage } from "../pages/eventhub";
+import testData from "../../config/testData";
+import { EventHubApi } from "../../api/eventHubApi";
+import { LoginPage, BookingDetailsPage } from "../../pages/eventhub";
 
 const users = testData.eventhub.personas;
 
 test.describe("Booking authorization — cross-user access is denied (IDOR)", () => {
+  // This test logs in as its own personas, so opt out of the project's shared
+  // EventHub session (otherwise the page would start as the default account).
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test.beforeAll(async ({ request }) => {
     const api = new EventHubApi(request);
     await api.ensureAccount(users.yahoo);

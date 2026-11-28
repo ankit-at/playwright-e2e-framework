@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
-import testData from "../config/testData";
-import { summarize, writeJson, appendTrendCsv } from "../utils/perf";
-import { LoginPage, DashboardPage } from "../pages/client";
+import testData from "../../config/testData";
+import { summarize, writeJson, appendTrendCsv } from "../../utils/perf";
+import { LoginPage, DashboardPage } from "../../pages/client";
 
 /**
  * Browser performance benchmark for the /client login flow.

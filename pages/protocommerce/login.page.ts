@@ -19,7 +19,7 @@ export class LoginPage extends ProtoCommercePage {
   readonly documentsLink = this.page.locator("div.float-right a").first();
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    await this.actions.goto(this.path);
   }
 
   /** A role radio button by its value, e.g. "user" / "admin". */

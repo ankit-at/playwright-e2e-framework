@@ -1,5 +1,4 @@
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 export type FormDetails = {
   name: string;
@@ -12,11 +11,11 @@ export type FormDetails = {
 };
 
 /**
- * AngularFormPage — the angularpractice "Form" screen. Base URL comes from
- * config/testData.
+ * AngularFormPage — the angularpractice "Form" screen.
  */
 export class AngularFormPage extends BasePage {
-  readonly baseURL = testData.angularForm.baseURL;
+  /** Path on the practice-sites host (the project's baseURL). */
+  readonly path = "/angularpractice/";
   readonly nameInput = this.page.locator('input.form-control[name="name"]');
   readonly emailInput = this.page.locator('[name="email"]');
   readonly passwordInput = this.page.getByPlaceholder("Password");
@@ -28,7 +27,7 @@ export class AngularFormPage extends BasePage {
   readonly successAlert = this.page.locator("div.alert-success");
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    await this.actions.goto(this.path);
   }
 
   /** Fill every field and submit. */

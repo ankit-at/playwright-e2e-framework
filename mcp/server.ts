@@ -80,7 +80,7 @@ const TOOLS: Tool[] = [
       properties: {
         spec: {
           type: "string",
-          description: "A spec filename under tests/, e.g. \"webAPI.spec.ts\".",
+          description: "A spec filename anywhere under tests/, e.g. \"webAPI.spec.ts\".",
         },
         grep: {
           type: "string",
@@ -133,7 +133,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req): Promise<CallToolRes
         if (!SPEC_RE.test(args.spec)) {
           return fail(`Invalid spec name "${args.spec}". Expected something like webAPI.spec.ts`);
         }
-        cmd.push(`tests/${args.spec}`);
+        // Specs live in per-app folders (tests/<app>/). Playwright treats the filter
+        // as a regex on the file path, so anchor it to the exact file name; a bare
+        // "events.spec.ts" would otherwise also match "newevents.spec.ts".
+        cmd.push(`(^|[\\\\/])${args.spec.replace(/\./g, "\\.")}$`);
       }
       if (args.grep) cmd.push("--grep", args.grep);
       if (args.headed) cmd.push("--headed");

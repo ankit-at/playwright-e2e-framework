@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import testData from "../config/testData";
-import { AngularFormPage } from "../pages/angularPractice";
+import testData from "../../config/testData";
+import { AngularFormPage } from "../../pages/angularPractice";
 
 const angular = testData.angularForm;
 

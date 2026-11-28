@@ -1,18 +1,18 @@
 import type { Download, Locator } from "@playwright/test";
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 /**
  * UploadDownloadPage — the upload/download practice page: download an Excel file,
  * re-upload an edited copy, and read back the rendered table.
  */
 export class UploadDownloadPage extends BasePage {
-  readonly baseURL = testData.uploadDownload.baseURL;
+  /** Path on the practice-sites host (the project's baseURL). */
+  readonly path = "/upload-download-test/index.html";
   readonly downloadButton = this.page.getByRole("button", { name: "Download" });
   readonly fileInput = this.page.locator("#fileinput");
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    await this.actions.goto(this.path);
   }
 
   /** Click Download and return the captured Download (listener armed first). */

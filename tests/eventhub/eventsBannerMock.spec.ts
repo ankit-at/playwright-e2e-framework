@@ -1,9 +1,9 @@
-import { test, expect } from "../fixtures/eventhub.fixtures";
-import { mockEventsApi } from "../mocks/eventHubMocks";
+import { test, expect } from "../../fixtures/eventhub.fixtures";
+import { mockEventsApi } from "../../mocks/eventHubMocks";
 
 // Payloads are parameterized from test-data, not defined in the spec.
-import SIX_EVENTS_RESPONSE from "../test-data/sixEvents.json";
-import FOUR_EVENTS_RESPONSE from "../test-data/fourEvents.json";
+import SIX_EVENTS_RESPONSE from "../../test-data/sixEvents.json";
+import FOUR_EVENTS_RESPONSE from "../../test-data/fourEvents.json";
 
 // Login happens once per worker via the authenticated fixture (fixtures/eventhub.fixtures.ts),
 // so these tests start already signed in. The route stub (mocks/eventHubMocks.ts) and

@@ -1,8 +1,8 @@
 import { test, request } from "@playwright/test";
-import testData from "../config/testData";
-import { EcomApi } from "../api/ecomApi";
-import { mockEmptyOrders, mockEmptyProducts } from "../mocks/ecomMocks";
-import { DashboardPage, OrdersPage } from "../pages/client";
+import testData from "../../config/testData";
+import { EcomApi } from "../../api/ecomApi";
+import { mockEmptyOrders, mockEmptyProducts } from "../../mocks/ecomMocks";
+import { DashboardPage, OrdersPage } from "../../pages/client";
 
 const client = testData.client;
 

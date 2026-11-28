@@ -1,6 +1,6 @@
-import { test, expect } from "../fixtures/protocommerce.fixtures";
-import { LoginPage } from "../pages/protocommerce";
-import testData from "../config/testData";
+import { test, expect } from "../../fixtures/protocommerce.fixtures";
+import { LoginPage } from "../../pages/protocommerce";
+import testData from "../../config/testData";
 
 const proto = testData.protocommerce;
 

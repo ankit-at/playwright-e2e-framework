@@ -1,11 +1,8 @@
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 /**
- * EventHubPage — base for every page object of the EventHub web app
- * (https://eventhub.rahulshettyacademy.com). Resolves the app base URL from
- * config/testData so individual pages can build their routes.
+ * EventHubPage — base for every page object of the EventHub web app. Routes are
+ * relative ("/events"); the host comes from the `eventhub` project's baseURL
+ * (playwright.config.ts), so the same page objects work in any environment.
  */
-export class EventHubPage extends BasePage {
-  readonly baseURL = testData.eventhub.baseURL;
-}
+export class EventHubPage extends BasePage {}

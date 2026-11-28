@@ -14,8 +14,9 @@ export class MyBookingsPage extends EventHubPage {
   readonly refundSpinner = this.page.locator("#refund-spinner");
   readonly refundResult = this.page.locator("#refund-result");
 
+  /** Route of this page; `expect(page).toHaveURL(url)` resolves it against baseURL. */
   get url(): string {
-    return `${this.baseURL}/bookings`;
+    return "/bookings";
   }
 
   async open(): Promise<void> {

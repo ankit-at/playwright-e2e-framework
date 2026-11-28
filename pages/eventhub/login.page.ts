@@ -10,7 +10,7 @@ export class LoginPage extends EventHubPage {
   readonly browseEventsLink = this.page.getByRole("link", { name: "Browse Events →" });
 
   async open(): Promise<void> {
-    await this.actions.goto(`${this.baseURL}/login`);
+    await this.actions.goto("/login");
   }
 
   async login(email: string, password: string): Promise<void> {

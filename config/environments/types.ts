@@ -19,20 +19,17 @@ export type EnvironmentConfig = {
     country: string;
     invalid: { email: string; password: string; errorMessage: string };
   };
+  /** Host of the standalone practice pages (ProtoCommerce, AutomationPractice, …). */
+  practiceSitesURL: string;
   protocommerce: {
-    baseURL: string;
     dashboardTitle: string;
     invalid: { username: string; password: string; errorMessage: string };
   };
-  automationPractice: { baseURL: string };
   datepicker: {
-    baseURL: string;
     date: { day: string; month: string; year: string };
   };
   angularForm: {
-    baseURL: string;
     successMessage: string;
     form: { name: string; gender: string; birthday: string };
   };
-  uploadDownload: { baseURL: string };
 };

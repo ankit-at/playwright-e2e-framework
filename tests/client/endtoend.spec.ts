@@ -1,51 +1,38 @@
 import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import testData from "../config/testData";
-import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../pages/client";
+import testData from "../../config/testData";
+import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../../pages/client";
 
 const client = testData.client;
 
 let page: Page;
 let context: BrowserContext;
-let page1: Page;
-let newWebContext: BrowserContext;
 
 let dashboard: DashboardPage;
 let cart: CartPage;
 let payment: PaymentPage;
 let orders: OrdersPage;
 
-test.describe("API Testing Part2", () => {
+test.describe("Happy Flow (shared session)", () => {
   test.describe.configure({ mode: "serial" });
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    // First context: log in via UI and persist the session.
+  test.beforeAll(async ({ browser }) => {
     context = await browser.newContext();
     page = await context.newPage();
+
+    dashboard = new DashboardPage(page);
+    cart = new CartPage(page);
+    payment = new PaymentPage(page);
+    orders = new OrdersPage(page);
+
     await new LoginPage(page).login(client.credentials.email, client.credentials.password);
-    await page.waitForLoadState("networkidle");
-    // Per-test output path: two specs used to share ./state.json at the repo root,
-    // so parallel workers could overwrite each other's session file.
-    const statePath = testInfo.outputPath("state.json");
-    await context.storageState({ path: statePath });
 
-    // Second context: start from the injected session (already authenticated).
-    newWebContext = await browser.newContext({ storageState: statePath });
-    page1 = await newWebContext.newPage();
-
-    dashboard = new DashboardPage(page1);
-    cart = new CartPage(page1);
-    payment = new PaymentPage(page1);
-    orders = new OrdersPage(page1);
-
-    await dashboard.open();
-    await page1.waitForLoadState("networkidle");
-    // networkidle resolves before Angular renders the product list — wait explicitly
+    // Wait for the dashboard product list — Angular's product API call fires after
+    // the initial HTML settles.
     await dashboard.firstProductTitle().waitFor({ timeout: 30000 });
   });
 
   test.afterAll(async () => {
-    await newWebContext.close();
     await context.close();
   });
 
@@ -61,29 +48,29 @@ test.describe("API Testing Part2", () => {
   });
 
   test("Verify product in cart", async () => {
-    await expect(cart.cartProducts).toContainText(client.productName);
+    await expect(cart.cartProducts).toHaveText(client.productName);
   });
 
   test("Verify credit card details and place order", async () => {
     await cart.checkout();
     await payment.waitForCreditCardForm();
-    await payment.fillCardAndApplyCoupon({ number: "1111 1111 1111 1111" });
+    await payment.fillCardAndApplyCoupon();
 
     await expect(payment.couponAppliedMessage).toHaveText("* Coupon Applied");
     await expect(payment.userNameLabel).toHaveText(client.credentials.email);
 
-    const email = await payment.userNameInput.inputValue();
-    expect(email).toBe(client.credentials.email);
+    const text = await payment.userNameInput.inputValue();
+    expect(text).toBe(client.credentials.email);
   });
 
   test("Place order", async () => {
     await payment.selectCountry("India");
     await payment.placeOrder();
 
-    await expect(payment.confirmation).toContainText("Thankyou");
+    await expect(payment.confirmation).toHaveText(/thank.?you for the order/i);
 
     const orderId = await payment.getOrderId();
-    console.log("Order ID:", orderId);
+    console.log(orderId);
 
     await dashboard.goToMyOrders();
     await orders.waitForRows();

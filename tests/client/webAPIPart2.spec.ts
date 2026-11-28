@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import testData from "../config/testData";
-import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../pages/client";
+import testData from "../../config/testData";
+import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../../pages/client";
 
 const client = testData.client;
 

@@ -1,7 +1,7 @@
 import { test, expect, request } from "@playwright/test";
 import type { APIRequestContext } from "@playwright/test";
-import testData from "../config/testData";
-import { EcomApi } from "../api/ecomApi";
+import testData from "../../config/testData";
+import { EcomApi } from "../../api/ecomApi";
 
 const client = testData.client;
 

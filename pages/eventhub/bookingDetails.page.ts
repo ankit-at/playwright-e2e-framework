@@ -9,6 +9,6 @@ export class BookingDetailsPage extends EventHubPage {
   readonly accessDeniedMessage = this.page.getByText("You are not authorized to view this booking");
 
   async open(bookingId: string): Promise<void> {
-    await this.actions.goto(`${this.baseURL}/bookings/${bookingId}`, { waitUntil: "networkidle" });
+    await this.actions.goto(`/bookings/${bookingId}`, { waitUntil: "networkidle" });
   }
 }

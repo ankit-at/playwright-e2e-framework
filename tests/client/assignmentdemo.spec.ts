@@ -1,5 +1,5 @@
-import { test, expect } from "../fixtures/client.fixtures";
-import testData from "../config/testData";
+import { test, expect } from "../../fixtures/client.fixtures";
+import testData from "../../config/testData";
 
 const client = testData.client;
 
