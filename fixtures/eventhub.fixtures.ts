@@ -1,11 +1,11 @@
 //
-// EventHub test fixtures — the entry point EventHub UI specs import from.
+// EventHub test fixtures, merged into the shared `test` in fixtures/index.ts.
 //
 // Lazily injects the EventHub page objects and the EventHubApi service client.
 // Tests start already logged in: the `eventhub` project reuses the session the
 // `setup-eventhub` project saved (tests/eventhub/auth.setup.ts).
 //
-import { test as base, expect } from "@playwright/test";
+import { test as base } from "@playwright/test";
 import { EventHubApi } from "../api/eventHubApi";
 import {
   LoginPage,
@@ -17,7 +17,7 @@ import {
 } from "../pages/eventhub";
 
 type EventHubFixtures = {
-  loginPage: LoginPage;
+  eventHubLoginPage: LoginPage;
   adminEventsPage: AdminEventsPage;
   eventsPage: EventsPage;
   bookingPage: BookingPage;
@@ -26,9 +26,9 @@ type EventHubFixtures = {
   eventHubApi: EventHubApi;
 };
 
-export const test = base.extend<EventHubFixtures>({
+export const eventHubTest = base.extend<EventHubFixtures>({
   // Page objects
-  loginPage: async ({ page }, use) => {
+  eventHubLoginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
   adminEventsPage: async ({ page }, use) => {
@@ -53,4 +53,3 @@ export const test = base.extend<EventHubFixtures>({
   },
 });
 
-export { expect };

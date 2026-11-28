@@ -1,24 +1,24 @@
-import { test, expect } from "../../fixtures/protocommerce.fixtures";
+import { test, expect } from "../../fixtures";
 import { LoginPage } from "../../pages/protocommerce";
 import testData from "../../config/testData";
 
 const proto = testData.protocommerce;
 
-test("Verify Invalid username and password", async ({ loginPage }) => {
-  await loginPage.login(proto.invalid.username, proto.invalid.password);
+test("Verify Invalid username and password", async ({ protoLoginPage }) => {
+  await protoLoginPage.login(proto.invalid.username, proto.invalid.password);
 
-  await expect(loginPage.errorBanner).toHaveText(proto.invalid.errorMessage);
+  await expect(protoLoginPage.errorBanner).toHaveText(proto.invalid.errorMessage);
 });
 
-test("Verify valid username and password", async ({ loginPage, productsPage }) => {
-  await loginPage.login(proto.credentials.username, proto.credentials.password);
+test("Verify valid username and password", async ({ protoLoginPage, productsPage }) => {
+  await protoLoginPage.login(proto.credentials.username, proto.credentials.password);
 
   await productsPage.firstProduct().click();
   await expect(productsPage.page).toHaveTitle(proto.dashboardTitle);
 });
 
-test("verify all products are displayed", async ({ loginPage, productsPage }) => {
-  await loginPage.login(proto.credentials.username, proto.credentials.password);
+test("verify all products are displayed", async ({ protoLoginPage, productsPage }) => {
+  await protoLoginPage.login(proto.credentials.username, proto.credentials.password);
 
   await productsPage.firstProduct().waitFor();
   const productNames = await productsPage.productNames();
@@ -26,35 +26,35 @@ test("verify all products are displayed", async ({ loginPage, productsPage }) =>
   expect(productNames.length).toBeGreaterThan(0);
 });
 
-test("UI Basics Elements Handling", async ({ loginPage }) => {
-  await loginPage.open();
-  await expect(loginPage.page).toHaveTitle(/Rahul Shetty Academy/);
+test("UI Basics Elements Handling", async ({ protoLoginPage }) => {
+  await protoLoginPage.open();
+  await expect(protoLoginPage.page).toHaveTitle(/Rahul Shetty Academy/);
 
-  await loginPage.usernameInput.fill(proto.credentials.username);
-  await loginPage.passwordInput.fill(proto.credentials.password);
+  await protoLoginPage.usernameInput.fill(proto.credentials.username);
+  await protoLoginPage.passwordInput.fill(proto.credentials.password);
 
   // Dropdown
-  await loginPage.roleDropdown.selectOption("consult");
-  await expect(loginPage.roleDropdown).toHaveValue("consult");
+  await protoLoginPage.roleDropdown.selectOption("consult");
+  await expect(protoLoginPage.roleDropdown).toHaveValue("consult");
 
   // Radio buttons
-  await loginPage.radioByValue("user").check();
-  await expect(loginPage.radioByValue("user")).toBeChecked();
+  await protoLoginPage.radioByValue("user").check();
+  await expect(protoLoginPage.radioByValue("user")).toBeChecked();
 
-  await loginPage.okayButton.click();
+  await protoLoginPage.okayButton.click();
 
-  await loginPage.radioByValue("admin").check();
-  await expect(loginPage.radioByValue("admin")).toBeChecked();
+  await protoLoginPage.radioByValue("admin").check();
+  await expect(protoLoginPage.radioByValue("admin")).toBeChecked();
 
   // Checkbox — check, uncheck, then check again
-  await loginPage.termsCheckbox.check();
-  await expect(loginPage.termsCheckbox).toBeChecked();
-  await loginPage.termsCheckbox.uncheck();
-  await expect(loginPage.termsCheckbox).not.toBeChecked();
-  await loginPage.termsCheckbox.check();
-  await expect(loginPage.termsCheckbox).toBeChecked();
+  await protoLoginPage.termsCheckbox.check();
+  await expect(protoLoginPage.termsCheckbox).toBeChecked();
+  await protoLoginPage.termsCheckbox.uncheck();
+  await expect(protoLoginPage.termsCheckbox).not.toBeChecked();
+  await protoLoginPage.termsCheckbox.check();
+  await expect(protoLoginPage.termsCheckbox).toBeChecked();
 
-  await expect(loginPage.documentsLink).toHaveAttribute("class", "blinkingText");
+  await expect(protoLoginPage.documentsLink).toHaveAttribute("class", "blinkingText");
 });
 
 test("Child Window Handling", async ({ browser }) => {

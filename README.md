@@ -64,7 +64,8 @@ Specs are thin: they **arrange** (via fixtures, page objects, and API clients) a
 ```
 tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
    │
-   ├─►  fixtures/   inject per-app page objects + API clients  (test.extend<…>)
+   ├─►  fixtures/   per-app page objects + API clients (test.extend<…>), merged
+   │                into ONE `test` with mergeTests() — specs import fixtures/index.ts
    │
    ├─►  pages/      Page Object Model — one class per screen; owns locators
    │      │           + intent-revealing actions, holds NO assertions
@@ -83,6 +84,7 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 **Key principles**
 
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
+- **One `test` for every spec.** `fixtures/index.ts` merges the per-app fixture sets with `mergeTests()`, so any spec can request any page object or API client by name (`clientLoginPage`, `eventHubApi`, `productsPage`, …). Fixtures stay lazy, and names are unique across apps.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
@@ -107,6 +109,7 @@ playwright-e2e-framework/
 │   ├── eventHubMocks.ts              # events-listing route stub
 │   └── ecomMocks.ts                  # empty orders / products route stubs
 ├── fixtures/
+│   ├── index.ts                      # ★ mergeTests() of the four sets below — specs import from here
 │   ├── eventhub.fixtures.ts          # EventHub page objects + api
 │   ├── client.fixtures.ts            # RSA client page objects + EcomApi
 │   ├── protocommerce.fixtures.ts     # ProtoCommerce page objects

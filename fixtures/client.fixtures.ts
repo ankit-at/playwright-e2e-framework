@@ -1,14 +1,14 @@
 //
 // RSA client e-commerce fixtures — inject the client page objects and the EcomApi
-// service client. Used by the parallel client specs; the serial specs that manage
-// their own context instantiate the page objects from the pages/client barrel.
+// service client. Specs import the merged `test` from fixtures/index.ts; the serial
+// specs that manage their own context instantiate page objects from pages/client.
 //
-import { test as base, expect } from "@playwright/test";
+import { test as base } from "@playwright/test";
 import { EcomApi } from "../api/ecomApi";
 import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../pages/client";
 
 type ClientFixtures = {
-  loginPage: LoginPage;
+  clientLoginPage: LoginPage;
   dashboardPage: DashboardPage;
   cartPage: CartPage;
   paymentPage: PaymentPage;
@@ -16,8 +16,8 @@ type ClientFixtures = {
   ecomApi: EcomApi;
 };
 
-export const test = base.extend<ClientFixtures>({
-  loginPage: async ({ page }, use) => {
+export const clientTest = base.extend<ClientFixtures>({
+  clientLoginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
   dashboardPage: async ({ page }, use) => {
@@ -37,4 +37,3 @@ export const test = base.extend<ClientFixtures>({
   },
 });
 
-export { expect };

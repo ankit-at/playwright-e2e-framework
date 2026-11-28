@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../../fixtures/eventhub.fixtures";
+import { test, expect } from "../../fixtures";
 import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../../pages/eventhub";
 
 /**
