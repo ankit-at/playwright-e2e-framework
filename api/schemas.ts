@@ -25,6 +25,10 @@ export const EventHubEvent = z.object({
 
 export const EventHubEventList = z.object({ data: z.array(EventHubEvent) });
 
+export const EventHubEventCreated = z.object({
+  data: EventHubEvent.extend({ totalSeats: z.number().int().positive() }),
+});
+
 export const EventHubBooking = z.object({
   id: Id,
   bookingRef: z.string().min(1),
@@ -58,5 +62,7 @@ export const EcomOrder = z.object({
 export const EcomOrderList = z.object({ data: z.array(EcomOrder) });
 
 export type EventHubEventT = z.infer<typeof EventHubEvent>;
+export type EventHubCreatedEventT = z.infer<typeof EventHubEventCreated>["data"];
+export type EventHubBookingT = z.infer<typeof EventHubBooking>;
 export type EcomProductListT = z.infer<typeof EcomProductList>;
 export type EcomOrderT = z.infer<typeof EcomOrder>;

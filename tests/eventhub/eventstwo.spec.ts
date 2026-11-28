@@ -1,73 +1,37 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures";
-import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../../pages/eventhub";
+import type { MyBookingsPage, BookingDetailsPage } from "../../pages/eventhub";
 import { TAG } from "../../config/tags";
-import { buildEvent, buildCustomer } from "../../test-data/factories";
 
-/**
- * Arrange: create a fresh event and book `tickets` of it, landing on the
- * confirmation. Static demo events are unbookable, so each test seeds its own
- * event — same pattern as events/newevents specs.
- */
-async function bookFreshEvent(
-  {
-    adminEventsPage,
-    eventsPage,
-    bookingPage,
-  }: { adminEventsPage: AdminEventsPage; eventsPage: EventsPage; bookingPage: BookingPage },
-  tickets: number,
-): Promise<void> {
-  // Enough seats for the largest booking a test makes (group = 3 tickets).
-  const event = buildEvent({ seats: 50 });
-  const eventTitle = event.title;
-  await adminEventsPage.createEvent(event);
+// Seed through the API, verify in the UI: these tests are about the refund-
+// eligibility check, so the event AND the booking are created via the API
+// (seedEvent / seedBooking, ~1s) and the test goes straight to the booking's
+// detail page. Creating and booking through the UI is covered by events.spec.ts
+// and newevents.spec.ts.
 
-  await eventsPage.open();
-  const card = eventsPage.cardByTitle(eventTitle);
-  await eventsPage.bookNow(card);
-
-  await bookingPage.waitUntilReady();
-  await bookingPage.addTickets(tickets - 1); // 1 ticket = 0 extra clicks
-  await bookingPage.fillCustomerDetails(buildCustomer());
-  await bookingPage.confirm();
-  await bookingPage.confirmationHeading
-    .waitFor({ state: "visible", timeout: 15000 })
-    .catch(() => {});
-}
-
-/**
- * Open the just-booked booking's detail view and assert the booking reference's
- * first character matches the event title's first character.
- */
-async function openDetailsAndValidateRef(
-  bookingPage: BookingPage,
+/** Open a booking's detail page and check its reference matches the event title. */
+async function openBookingDetails(
+  bookingDetailsPage: BookingDetailsPage,
   myBookingsPage: MyBookingsPage,
-  page: Page,
+  booking: { id: string | number; bookingRef: string },
+  eventTitle: string,
 ): Promise<void> {
-  await bookingPage.viewMyBookings();
-  await expect(page).toHaveURL(myBookingsPage.url);
-  await expect(myBookingsPage.bookingCards.first()).toBeVisible();
-
-  await myBookingsPage.openFirstDetails();
+  await bookingDetailsPage.open(booking.id);
   await expect(myBookingsPage.bookingInformation).toBeVisible();
-
-  const bookingRef = (await myBookingsPage.detailBookingRef.innerText()).trim();
-  const eventTitle = (await myBookingsPage.detailEventTitle.innerText()).trim();
-  console.log(`Booking Ref: ${bookingRef}, Event Title: ${eventTitle}`);
-  expect(bookingRef.charAt(0)).toBe(eventTitle.charAt(0));
+  await expect(myBookingsPage.detailEventTitle).toHaveText(eventTitle);
+  await expect(myBookingsPage.detailBookingRef).toHaveText(booking.bookingRef);
+  // Business rule: a booking reference starts with the event title's first letter.
+  expect(booking.bookingRef.charAt(0)).toBe(eventTitle.charAt(0));
 }
 
 test("Check Eligibility for Refund when non-group ticket is booked", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
-  page,
-  adminEventsPage,
-  eventsPage,
-  bookingPage,
+  seedEvent,
+  seedBooking,
+  bookingDetailsPage,
   myBookingsPage,
 }) => {
-  test.setTimeout(120000);
-
-  await bookFreshEvent({ adminEventsPage, eventsPage, bookingPage }, 1);
-  await openDetailsAndValidateRef(bookingPage, myBookingsPage, page);
+  const event = await seedEvent();
+  const booking = await seedBooking(event.id, 1);
+  await openBookingDetails(bookingDetailsPage, myBookingsPage, booking, event.title);
 
   await myBookingsPage.checkRefundEligibility();
   await expect(myBookingsPage.refundSpinner).toBeVisible();
@@ -80,16 +44,14 @@ test("Check Eligibility for Refund when non-group ticket is booked", { tag: [TAG
 });
 
 test("Check Eligibility for Refund when group ticket is booked", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
-  page,
-  adminEventsPage,
-  eventsPage,
-  bookingPage,
+  seedEvent,
+  seedBooking,
+  bookingDetailsPage,
   myBookingsPage,
 }) => {
-  test.setTimeout(120000);
-
-  await bookFreshEvent({ adminEventsPage, eventsPage, bookingPage }, 3);
-  await openDetailsAndValidateRef(bookingPage, myBookingsPage, page);
+  const event = await seedEvent();
+  const booking = await seedBooking(event.id, 3);
+  await openBookingDetails(bookingDetailsPage, myBookingsPage, booking, event.title);
 
   await myBookingsPage.checkRefundEligibility();
   await expect(myBookingsPage.refundSpinner).toBeVisible();
