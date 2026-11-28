@@ -2,6 +2,10 @@ import { test, expect } from "../../fixtures";
 import testData from "../../config/testData";
 import { TAG } from "../../config/tags";
 
+// These tests are about logging in, so start signed out (the client project
+// otherwise reuses the setup-client session).
+test.use({ storageState: { cookies: [], origins: [] } });
+
 const client = testData.client;
 
 test("Verify invalid login", { tag: [TAG.smoke, TAG.ui] }, async ({ clientLoginPage }) => {

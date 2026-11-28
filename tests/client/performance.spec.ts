@@ -77,7 +77,9 @@ async function getWebVitals(page: Page) {
 
 // One full login-flow iteration in a clean session; returns a metric object.
 async function runIteration(browser: Browser): Promise<Record<string, number | null>> {
-  const context = await browser.newContext({ storageState: undefined });
+  // Measure a cold, signed-out login: explicitly empty, since contexts otherwise
+  // inherit the client project's saved session.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();
   const loginPage = new LoginPage(page);
   const dashboard = new DashboardPage(page);
