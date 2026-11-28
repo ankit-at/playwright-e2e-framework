@@ -37,7 +37,7 @@ A full-stack test automation suite written in **strict TypeScript** (Playwright 
 - **Type Safety & Linting** — `tsc --noEmit` + `typescript-eslint` keep the suite clean.
 - **CI/CD** — automated on-push and nightly pipelines on both **GitHub Actions** and **Jenkins**.
 
-> **41 tests across 19 spec files**, all running on a single Chromium project against live practice sites.
+> **39 tests across 18 spec files**, all running on a single Chromium project against live practice sites.
 
 ---
 
@@ -213,7 +213,9 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 
 `.github/workflows/playwright.yml` runs on **push** (`main`, `feature/**`), **pull requests**, **nightly** (02:00 UTC), and **manual dispatch**.
 
-- The main **`test`** job runs the suite on the **[Azure Playwright Workspaces](https://aka.ms/pww) cloud browser grid** (`--config=playwright.service.config.ts --workers=5`): it authenticates via `azure/login` (`AZURE_SECRET`) and connects through `PLAYWRIGHT_SERVICE_URL`, so no local browser install is needed in CI.
+- A secret-free **`validate`** job (type-check, lint, `playwright test --list`) runs on every push and PR, including Dependabot and fork PRs.
+- The main **`test`** job installs Chromium on the GitHub-hosted runner and runs the suite with the app-login secrets. It is skipped for Dependabot and fork PRs, which have no access to secrets.
+- The **[Azure Playwright Workspaces](https://aka.ms/pww)** steps (`--config=playwright.service.config.ts --workers=5`, authenticated via `azure/login` + `AZURE_SECRET` and `PLAYWRIGHT_SERVICE_URL`) are kept in the workflow but **commented out** until an Azure subscription is attached.
 - Node 24, least-privilege `GITHUB_TOKEN` (`contents: read`), `NODE_OPTIONS=--disable-warning=DEP0040`.
 - The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are deliberately not published (reproduce failures locally instead).
 - A separate **`load-tests`** job runs the performance benchmark (with its own local Chromium) on **schedule / manual only**, so it never blocks a PR.
@@ -239,7 +241,7 @@ Runs nightly at 2 AM (cron) and on demand. Post-build: JUnit XML published, HTML
 
 ### Azure Playwright Workspaces
 
-`playwright.service.config.ts` wraps the base config to run tests on Microsoft's hosted browser grid for massive parallelism — this is what the CI `test` job above uses. To run against it locally, authenticate to Azure and pass the service config:
+`playwright.service.config.ts` wraps the base config to run tests on Microsoft's hosted browser grid for massive parallelism (currently disabled in CI — see above). To run against it locally, authenticate to Azure and pass the service config:
 
 ```bash
 npx playwright test --config=playwright.service.config.ts
