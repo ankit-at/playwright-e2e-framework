@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import { LoginPage } from "../pages/eventhub/login.page";
+import { EventHubApi } from "../api/eventHubApi";
 import testData from "../config/testData";
 
 /**
@@ -34,6 +35,13 @@ export async function seedEventHubStorageState(
 
   // First test on this worker: perform the one and only UI login.
   const context = await browser.newContext({ storageState: undefined });
+
+  // EventHub keeps its own user store (separate from the /client app), and the
+  // sandbox can lose accounts. Register-or-login via the API first so the UI
+  // login below never targets a missing account, and so bad credentials fail
+  // fast with a clear error instead of a 30s wait for the post-login page.
+  await new EventHubApi(context.request).ensureAccount(testData.eventhub.credentials);
+
   const page = await context.newPage();
   console.log(`[auth] Logging in to EventHub (worker ${id})…`);
   await loginToEventHub(page);
