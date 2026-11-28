@@ -57,9 +57,29 @@ export class EventHubApi {
     return (await login.json()).token;
   }
 
-  /** GET /events (Bearer required) → { success, data:[Event], pagination }. */
-  getEvents(token: string) {
-    return this.request.get(`${this.apiURL}/events`, { headers: this.authHeaders(token) });
+  /**
+   * GET /events (Bearer required) → { success, data:[Event], pagination }.
+   * Returns the built-in demo events (isStatic) plus the caller's own events.
+   */
+  getEvents(token: string, params: { page?: number; limit?: number } = {}) {
+    return this.request.get(`${this.apiURL}/events`, {
+      headers: this.authHeaders(token),
+      params,
+    });
+  }
+
+  /** DELETE /events/:id (owner only). Also deletes the event's bookings. */
+  deleteEvent(token: string, eventId: string | number) {
+    return this.request.delete(`${this.apiURL}/events/${eventId}`, {
+      headers: this.authHeaders(token),
+    });
+  }
+
+  /** DELETE /bookings/:id (owner only). */
+  deleteBooking(token: string, bookingId: string | number) {
+    return this.request.delete(`${this.apiURL}/bookings/${bookingId}`, {
+      headers: this.authHeaders(token),
+    });
   }
 
   /** POST /bookings (Bearer required) → { success, data:Booking, message }. */

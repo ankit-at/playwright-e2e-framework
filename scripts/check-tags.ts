@@ -24,8 +24,8 @@ const walk = (s: Suite): void => {
 };
 report.suites.forEach(walk);
 
-// Setup projects (*.setup.ts) run as dependencies, not through tag filters.
-const tests = specs.filter((s) => !s.file.endsWith(".setup.ts"));
+// Setup/teardown projects run as dependencies, not through tag filters.
+const tests = specs.filter((s) => !/\.(setup|teardown)\.ts$/.test(s.file));
 const problems = tests.flatMap((s) => {
   const tiers = s.tags.map((t) => `@${t.replace(/^@/, "")}`).filter((t) => TIER_TAGS.includes(t));
   return tiers.length === 1

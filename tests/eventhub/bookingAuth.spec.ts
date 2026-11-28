@@ -11,11 +11,7 @@ test.describe("Booking authorization — cross-user access is denied (IDOR)", { 
   // EventHub session (otherwise the page would start as the default account).
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test.beforeAll(async ({ request }) => {
-    const api = new EventHubApi(request);
-    await api.ensureAccount(users.yahoo);
-    await api.ensureAccount(users.gmail);
-  });
+  // Both persona accounts are seeded once per run by the setup-eventhub project.
 
   test("Gmail user cannot view a booking made by the Yahoo user", async ({ page, request }) => {
     const api = new EventHubApi(request);
@@ -59,15 +55,21 @@ test.describe("Booking authorization — cross-user access is denied (IDOR)", { 
 
     expect(yahooBookingId, "Unable to create a booking for any available event").toBeTruthy();
 
-    // Step 4 — Login as Gmail user (via the UI)
-    await new LoginPage(page).login(users.gmail.email, users.gmail.password);
+    try {
+      // Step 4 — Login as Gmail user (via the UI)
+      await new LoginPage(page).login(users.gmail.email, users.gmail.password);
 
-    // Step 5 — Attempt IDOR access
-    const bookingDetails = new BookingDetailsPage(page);
-    await bookingDetails.open(yahooBookingId!);
+      // Step 5 — Attempt IDOR access
+      const bookingDetails = new BookingDetailsPage(page);
+      await bookingDetails.open(yahooBookingId!);
 
-    // Step 6 — Verify authorization protection
-    await expect(bookingDetails.accessDeniedHeading).toBeVisible();
-    await expect(bookingDetails.accessDeniedMessage).toBeVisible();
+      // Step 6 — Verify authorization protection
+      await expect(bookingDetails.accessDeniedHeading).toBeVisible();
+      await expect(bookingDetails.accessDeniedMessage).toBeVisible();
+    } finally {
+      // Free the Yahoo account's booking slot (the sandbox keeps at most 9).
+      const cleanup = await api.deleteBooking(token, yahooBookingId!);
+      if (!cleanup.ok()) console.warn(`[cleanup] booking not deleted (HTTP ${cleanup.status()})`);
+    }
   });
 });
