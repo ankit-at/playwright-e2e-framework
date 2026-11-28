@@ -126,9 +126,13 @@ playwright-e2e-framework/
 │   ├── eventhub/                     #   EventHub UI + IDOR; auth.setup.ts = login setup project
 │   ├── protocommerce/                #   ProtoCommerce login page
 │   └── practice/                     #   standalone widget/practice pages
-├── artillery/  k6/  tools/           # load testing (Artillery + k6 bundled via esbuild)
+├── artillery/                        # Artillery browser load test (YAML + TS processor + report script)
+├── k6/                               # k6 API + browser load tests (TS, bundled via esbuild)
+├── mcp/server.ts                     # MCP server exposing list/run/typecheck/lint tools (.mcp.json)
+├── patches/                          # patch-package fixes applied on `npm install` (postinstall)
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
+├── .env.example                      # credential template — copy to .env (gitignored)
 ├── playwright.config.ts              # Playwright config: per-app projects + baseURL, setup dependency
 ├── playwright.service.config.ts      # optional Azure Playwright Workspaces (cloud parallel run)
 ├── tsconfig.json                     # strict type-checking config (tsc --noEmit)
@@ -137,14 +141,16 @@ playwright-e2e-framework/
 └── package.json
 ```
 
+**Not committed (gitignored, created locally):** `tools/` (holds the k6 binary you download — see [Prerequisites](#prerequisites)), `dist/` (esbuild k6 bundles; Artillery also writes `artillery/dist/` when it bundles `flows.ts`), `.env`, and the generated `results/`, `test-results/`, `playwright-report/`, `allure-results/` and `allure-report/` directories.
+
 ---
 
 ## Prerequisites
 
 - **Node.js v24+** (the CI runs on Node 24)
 - **npm v10+**
-- For **k6** load tests: the `k6` binary at `./tools/k6`
-- For **Jenkins** CI: Jenkins with the NodeJS plugin (tool named **`Node24`**) and SMTP for failure alerts
+- For **k6** load tests: a `k6` binary at `./tools/k6`. It is **not committed** (`tools/` is gitignored) — download the build for your OS from the [k6 releases](https://github.com/grafana/k6/releases), then `mkdir -p tools`, place the `k6` executable there and `chmod +x tools/k6`
+- For **Jenkins** CI: Jenkins with the NodeJS plugin (tool named **`Node24`**); SMTP is only needed if you enable the (currently commented-out) failure email
 
 ---
 
@@ -203,7 +209,8 @@ npm run lint
 npm run perf
 
 # Artillery — real Chromium per virtual user
-npm run load:browser
+mkdir -p results                                           # Artillery won't create the output dir
+npm run load:browser -- --output results/artillery-out.json
 npm run report:artillery results/artillery-out.json results/report.html   # build the HTML report
 
 # k6 — bundled from TypeScript via esbuild, then executed
@@ -243,7 +250,7 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 | Test | Always | Full Playwright suite |
 | Performance | Nightly / Manual | `performance.spec.ts` only |
 
-Runs nightly at 2 AM (cron) and on demand. Post-build: JUnit XML published, HTML report archived per build, `test-results/**` saved, email on failure.
+Runs nightly at 2 AM (cron) and on demand. Post-build: JUnit XML published, HTML report archived per build, `test-results/**` and `allure-report/**` saved. The failure email is stubbed out (commented `mail()` step) until SMTP is configured.
 
 ### Self-hosted runner (optional)
 
