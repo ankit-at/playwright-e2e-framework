@@ -25,7 +25,7 @@ export class AdminEventsPage extends EventHubPage {
   readonly successToast = this.page.getByText("Event created!");
 
   async open(): Promise<void> {
-    await this.actions.goto(`${this.baseURL}/admin/events`);
+    await this.actions.goto("/admin/events");
   }
 
   async createEvent({

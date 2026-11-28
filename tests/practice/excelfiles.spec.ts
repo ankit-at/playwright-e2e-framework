@@ -1,5 +1,5 @@
 import ExcelJs from "exceljs";
-import { test, expect } from "../fixtures/practice.fixtures";
+import { test, expect } from "../../fixtures/practice.fixtures";
 
 /**
  * Find `searchText` in Sheet1 and overwrite the cell `change.colChange` columns

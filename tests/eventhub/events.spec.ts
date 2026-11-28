@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures/eventhub.fixtures";
+import { test, expect } from "../../fixtures/eventhub.fixtures";
 
 // Login happens once per worker via the authenticated fixture (fixtures/eventhub.fixtures.ts),
 // so this test starts already signed in. All UI interaction goes through page

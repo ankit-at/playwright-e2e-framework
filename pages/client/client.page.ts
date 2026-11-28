@@ -1,5 +1,4 @@
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 /**
  * ClientPage — base for the RSA Angular e-commerce app
@@ -8,14 +7,14 @@ import testData from "../../config/testData";
  * shared across every authenticated screen.
  */
 export class ClientPage extends BasePage {
-  readonly baseURL = testData.client.baseURL;
   readonly cartButton = this.page.locator('button[routerlink="/dashboard/cart"]');
   readonly cartBadge = this.page.locator('button[routerlink="/dashboard/cart"] label');
   readonly ordersButton = this.page.locator('button[routerlink="/dashboard/myorders"]');
   readonly toastContainer = this.page.locator("#toast-container");
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    // Relative to the `client` project baseURL (…/client/), i.e. the app root.
+    await this.actions.goto("./");
   }
 
   /** Click the cart button and wait for the cart route to load. */

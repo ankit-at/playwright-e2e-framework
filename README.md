@@ -30,14 +30,14 @@ A production-grade end-to-end test automation framework built with **Playwright 
 
 A full-stack test automation suite written in **strict TypeScript** (Playwright runs `.ts` natively — no build step). It demonstrates:
 
-- **UI Automation** — browser end-to-end tests across 7 apps, with per-worker auth-state reuse.
+- **UI Automation** — browser end-to-end tests across 7 apps, organised as one Playwright project per app, with login done once per run by a setup project.
 - **API Testing** — REST validation through Playwright's `request` context and reusable service clients.
 - **Performance Testing** — in-browser Web Vitals (FCP/LCP/TBT) and Navigation Timing, with budget gates.
 - **Load Testing** — stress scenarios with **Artillery** (real browser per VU) and **k6** (API + browser).
 - **Type Safety & Linting** — `tsc --noEmit` + `typescript-eslint` keep the suite clean.
 - **CI/CD** — automated on-push and nightly pipelines on both **GitHub Actions** and **Jenkins**.
 
-> **39 tests across 18 spec files**, all running on a single Chromium project against live practice sites.
+> **39 tests across 18 spec files**, in 4 per-app projects (plus a login setup project), all on Chromium against live practice sites.
 
 ---
 
@@ -85,7 +85,8 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
-- **Per-worker authentication.** EventHub logs in once per worker and reuses `storageState` (see `utils/auth.ts`) — a major speed-up and a common flakiness source removed.
+- **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
+- **Login once per run.** The `setup-eventhub` project (`tests/eventhub/auth.setup.ts`) logs in and saves `storageState`; the `eventhub` project depends on it and starts every test already signed in. Tests that need their own login opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
 
 ---
 
@@ -97,6 +98,7 @@ playwright-e2e-framework/
 │   ├── environments/                 # typed, non-secret config per environment (qa.ts, …)
 │   ├── env.ts                        # ENV selection + zod-validated credentials
 │   ├── global-setup.ts               # fails fast on missing credentials
+│   ├── authState.ts                  # where setup projects save logged-in sessions
 │   └── testData.ts                   # frozen object merging the two (what specs import)
 ├── api/
 │   ├── eventHubApi.ts                # EventHub REST service client
@@ -105,7 +107,7 @@ playwright-e2e-framework/
 │   ├── eventHubMocks.ts              # events-listing route stub
 │   └── ecomMocks.ts                  # empty orders / products route stubs
 ├── fixtures/
-│   ├── eventhub.fixtures.ts          # per-worker auth + EventHub page objects + api
+│   ├── eventhub.fixtures.ts          # EventHub page objects + api
 │   ├── client.fixtures.ts            # RSA client page objects + EcomApi
 │   ├── protocommerce.fixtures.ts     # ProtoCommerce page objects
 │   └── practice.fixtures.ts          # AutomationPractice / datepicker / angular / upload pages
@@ -116,11 +118,14 @@ playwright-e2e-framework/
 │   └── automationPractice/  datepicker/  angularPractice/  uploadDownload/
 │                                     #   one folder per app, each with an index.ts barrel
 ├── utils/
-│   ├── auth.ts                       # EventHub per-worker storageState seeding
 │   ├── links.ts                      # broken-link sweeper
 │   └── perf.ts                       # percentile / summary stats for the perf benchmark
 ├── test-data/                        # JSON mock payloads (sixEvents / fourEvents)
-├── tests/                            # Playwright specs (UI, API, performance) — *.spec.ts
+├── tests/                            # specs, one folder per Playwright project
+│   ├── client/                       #   RSA e-commerce: UI, API, hybrid, performance
+│   ├── eventhub/                     #   EventHub UI + IDOR; auth.setup.ts = login setup project
+│   ├── protocommerce/                #   ProtoCommerce login page
+│   └── practice/                     #   standalone widget/practice pages
 ├── artillery/                        # Artillery browser load test (YAML + TS processor + report script)
 ├── k6/                               # k6 API + browser load tests (TS, bundled via esbuild)
 ├── mcp/server.ts                     # MCP server exposing list/run/typecheck/lint tools (.mcp.json)
@@ -128,7 +133,7 @@ playwright-e2e-framework/
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
 ├── .env.example                      # credential template — copy to .env (gitignored)
-├── playwright.config.ts              # Playwright config (single chromium project, testIdAttribute)
+├── playwright.config.ts              # Playwright config: per-app projects + baseURL, setup dependency
 ├── playwright.service.config.ts      # optional Azure Playwright Workspaces (cloud parallel run)
 ├── tsconfig.json                     # strict type-checking config (tsc --noEmit)
 ├── eslint.config.js                  # typescript-eslint flat config
@@ -178,7 +183,10 @@ npm test                       # → npx playwright test
 npm run test:smoke
 
 # A single spec
-npx playwright test tests/webAPI.spec.ts
+npx playwright test tests/client/webAPI.spec.ts
+
+# One app only (its setup project runs first automatically)
+npx playwright test --project=eventhub
 
 # Filter by title
 npx playwright test -g "banner is visible"

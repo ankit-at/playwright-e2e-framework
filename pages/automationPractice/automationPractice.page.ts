@@ -1,6 +1,5 @@
 import type { FrameLocator, Locator } from "@playwright/test";
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 /**
  * AutomationPracticePage — the RSA "AutomationPractice" kitchen-sink page
@@ -9,7 +8,8 @@ import testData from "../../config/testData";
  * delegated to the central PageActions library via `this.actions`.
  */
 export class AutomationPracticePage extends BasePage {
-  readonly baseURL = testData.automationPractice.baseURL;
+  /** Path on the practice-sites host (the project's baseURL). */
+  readonly path = "/AutomationPractice/";
   // Radios / autocomplete / dropdown / checkboxes
   readonly radioExample = this.page.locator("#radio-btn-example");
   readonly autocompleteInput = this.page.locator("#autocomplete");
@@ -28,7 +28,7 @@ export class AutomationPracticePage extends BasePage {
   readonly mouseHoverContent = this.page.locator(".mouse-hover-content");
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    await this.actions.goto(this.path);
   }
 
   /** Radio input whose id/value match `id` (e.g. "radio2"). */

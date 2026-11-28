@@ -33,13 +33,15 @@ const testData = deepFreeze({
     credentials: { email: s.RSA_EMAIL, password: s.RSA_PASSWORD },
   },
 
+  // Host of the standalone practice pages (protocommerce + practice projects)
+  practiceSitesURL: e.practiceSitesURL,
+
   // ProtoCommerce loginpagePractise
   protocommerce: {
     ...e.protocommerce,
     credentials: { username: s.PROTO_USER, password: s.PROTO_PASS },
   },
 
-  automationPractice: e.automationPractice,
   datepicker: e.datepicker,
 
   // Angular practice form: uses the same rahulshettyacademy login
@@ -47,8 +49,6 @@ const testData = deepFreeze({
     ...e.angularForm,
     form: { ...e.angularForm.form, email: s.RSA_EMAIL, password: s.RSA_PASSWORD },
   },
-
-  uploadDownload: e.uploadDownload,
 });
 
 export default testData;

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../fixtures/eventhub.fixtures";
-import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../pages/eventhub";
+import { test, expect } from "../../fixtures/eventhub.fixtures";
+import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../../pages/eventhub";
 
 /**
  * Arrange: create a fresh event and book `tickets` of it, landing on the

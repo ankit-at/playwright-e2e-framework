@@ -1,5 +1,5 @@
-import { test, expect } from "../fixtures/practice.fixtures";
-import testData from "../config/testData";
+import { test, expect } from "../../fixtures/practice.fixtures";
+import testData from "../../config/testData";
 
 const { date } = testData.datepicker;
 

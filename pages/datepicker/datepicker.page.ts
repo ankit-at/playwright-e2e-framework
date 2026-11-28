@@ -1,5 +1,4 @@
 import { BasePage } from "../base.page";
-import testData from "../../config/testData";
 
 /**
  * DatePickerPage — the react-date-picker widget on the seleniumPractise offers
@@ -8,7 +7,8 @@ import testData from "../../config/testData";
  * races a mid-flight React transition.
  */
 export class DatePickerPage extends BasePage {
-  readonly baseURL = testData.datepicker.baseURL;
+  /** Path on the practice-sites host (the project's baseURL). */
+  readonly path = "/seleniumPractise/#/offers";
   readonly inputGroup = this.page.locator("div.react-date-picker__inputGroup");
   readonly navigationLabel = this.page.locator("button.react-calendar__navigation__label");
   readonly yearView = this.page.locator(".react-calendar__year-view");
@@ -19,7 +19,7 @@ export class DatePickerPage extends BasePage {
   readonly inputSegments = this.page.locator("input.react-date-picker__inputGroup__input");
 
   async open(): Promise<void> {
-    await this.actions.goto(this.baseURL);
+    await this.actions.goto(this.path);
   }
 
   /**

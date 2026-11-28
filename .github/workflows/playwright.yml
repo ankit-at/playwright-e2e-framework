@@ -157,7 +157,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run performance tests
-        run: npx playwright test tests/performance.spec.ts --reporter=line
+        run: npx playwright test tests/client/performance.spec.ts --reporter=line
         env:
           REQUIRED_SECRETS: RSA_EMAIL,RSA_PASSWORD
           CI: true

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import { findBrokenLinks } from "../utils/links";
-import { AutomationPracticePage } from "../pages/automationPractice";
+import { findBrokenLinks } from "../../utils/links";
+import { AutomationPracticePage } from "../../pages/automationPractice";
 
 let page: Page;
 let context: BrowserContext;

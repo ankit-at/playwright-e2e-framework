@@ -1,13 +1,7 @@
 import { defineConfig } from "@playwright/test";
-import path from "node:path";
-import dotenv from "dotenv";
-
-/**
- * Load credentials/config from a local, gitignored .env file.
- * In CI the variables are provided as GitHub Actions / Jenkins secrets instead, so
- * the missing .env is fine there. See .env.example for the required variables.
- */
-dotenv.config({ path: path.resolve(__dirname, ".env"), quiet: true });
+// Importing testData also loads the local .env (config/env.ts) and selects ENV.
+import testData from "./config/testData";
+import { authState } from "./config/authState";
 
 /**
  * @see https://playwright.dev/docs/test-configuration
@@ -54,8 +48,43 @@ export default defineConfig({
     trace: process.env.CI ? "off" : "on-first-retry",
   },
 
-  // Single Chromium project. The apps under test are third-party live sites, so we
-  // deliberately don't fan out across browsers (cost + flakiness); this explicit
-  // project keeps `--project=chromium` working and leaves room to add more later.
-  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+  // One project per app under test. Each owns a folder under tests/ and the host
+  // its page objects navigate relative to (baseURL), so specs and page objects use
+  // paths like "/login" and work in any ENV. Run one app with --project=<name>.
+  // All run on Chromium: the apps are third-party live sites, so we deliberately
+  // don't fan out across browsers on every run (cost + flakiness).
+  projects: [
+    // Logs in once per run and saves the session for the `eventhub` project.
+    {
+      name: "setup-eventhub",
+      testDir: "./tests/eventhub",
+      testMatch: "auth.setup.ts",
+      use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
+    },
+    {
+      name: "eventhub",
+      testDir: "./tests/eventhub",
+      dependencies: ["setup-eventhub"],
+      use: {
+        browserName: "chromium",
+        baseURL: testData.eventhub.baseURL,
+        storageState: authState.eventhub,
+      },
+    },
+    {
+      name: "client",
+      testDir: "./tests/client",
+      use: { browserName: "chromium", baseURL: testData.client.baseURL },
+    },
+    {
+      name: "protocommerce",
+      testDir: "./tests/protocommerce",
+      use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
+    },
+    {
+      name: "practice",
+      testDir: "./tests/practice",
+      use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
+    },
+  ],
 });
