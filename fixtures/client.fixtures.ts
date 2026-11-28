@@ -1,7 +1,6 @@
 //
 // RSA client e-commerce fixtures — inject the client page objects and the EcomApi
-// service client. Specs import the merged `test` from fixtures/index.ts; the serial
-// specs that manage their own context instantiate page objects from pages/client.
+// service client. Specs import the merged `test` from fixtures/index.ts.
 //
 import { test as base } from "@playwright/test";
 import { EcomApi } from "../api/ecomApi";

@@ -12,14 +12,18 @@ export default defineConfig({
   // Validates ENV + credentials once, before any test runs (see config/env.ts).
   globalSetup: "./config/global-setup.ts",
 
+  // Every test is independent (no serial chains), so tests inside a file run in
+  // parallel too, not just whole files.
+  fullyParallel: true,
+
   // Prevents a stray test.only from silently disabling the entire suite on CI
   forbidOnly: !!process.env.CI,
 
   // Live third-party sites (EventHub, RSA) can be slow — absorb transient failures
   retries: process.env.CI ? 3 : 0,
 
-  // GitHub-hosted runners have 2 vCPUs — 5 workers causes CPU thrash, login
-  // timeouts, and cascading "Target page closed" errors on serial suite retries
+  // GitHub-hosted runners have 2 vCPUs — 5 workers causes CPU thrash and login
+  // timeouts
   workers: process.env.CI ? 2 : undefined,
 
   timeout: 30 * 1000,
@@ -79,10 +83,22 @@ export default defineConfig({
         storageState: authState.eventhub,
       },
     },
+    // Logs in to the client shop once per run and saves the session.
+    {
+      name: "setup-client",
+      testDir: "./tests/client",
+      testMatch: "auth.setup.ts",
+      use: { browserName: "chromium", baseURL: testData.client.baseURL },
+    },
     {
       name: "client",
       testDir: "./tests/client",
-      use: { browserName: "chromium", baseURL: testData.client.baseURL },
+      dependencies: ["setup-client"],
+      use: {
+        browserName: "chromium",
+        baseURL: testData.client.baseURL,
+        storageState: authState.client,
+      },
     },
     {
       name: "protocommerce",

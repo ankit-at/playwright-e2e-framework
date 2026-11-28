@@ -37,7 +37,7 @@ A full-stack test automation suite written in **strict TypeScript** (Playwright 
 - **Type Safety & Linting** — `tsc --noEmit` + `typescript-eslint` keep the suite clean.
 - **CI/CD** — automated on-push and nightly pipelines on both **GitHub Actions** and **Jenkins**.
 
-> **39 tests across 18 spec files**, in 4 per-app projects (plus a login setup project), all on Chromium against live practice sites.
+> **28 independent tests across 17 spec files**, in 4 per-app projects (plus login setup and cleanup projects), all on Chromium against live practice sites.
 
 ---
 
@@ -92,8 +92,9 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Tags, not file lists.** Every test carries exactly one tier tag (`@smoke`, `@regression` or `@perf`) plus type tags (`@ui`, `@api`, `@e2e`, `@mock`, `@security`) from `config/tags.ts`. Runs select by tag, so a new test joins the right run without editing scripts or CI, and `npm run check:tags` (run in CI) fails if a test is missing its tier tag.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
-- **Login once per run.** The `setup-eventhub` project (`tests/eventhub/auth.setup.ts`) seeds every EventHub account the suite uses (register-or-login via the API), logs in and saves `storageState`; the `eventhub` project depends on it and starts every test already signed in.
-- **Each run cleans up after itself.** `config/global-setup.ts` gives every run an id, and the factories title created events `E2E-<run id> …`. After all EventHub tests finish (pass or fail), the `teardown-eventhub` project (`tests/eventhub/cleanup.teardown.ts`) deletes exactly those events through the API, which also deletes their bookings. Other runs' data is never touched. This matters because EventHub keeps at most **6 custom events and 9 bookings** per account and silently replaces the oldest, so overlapping runs would otherwise evict each other's events mid-test. Tests that need their own login opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
+- **Login once per run.** Setup projects log in once and save `storageState`, and each app project depends on its setup and starts every test already signed in: `setup-eventhub` (`tests/eventhub/auth.setup.ts`, which also seeds every EventHub account the suite uses via the API) and `setup-client` (`tests/client/auth.setup.ts`). Tests that are about logging in opt out with `test.use({ storageState: { cookies: [], origins: [] } })`.
+- **Independent tests, fully parallel.** No serial chains or shared module-level state: every test arranges its own data (fixtures, API seeding), so `fullyParallel: true` runs tests inside a file in parallel too, a failure never skips unrelated tests, and a retry re-runs only the failed test. Multi-phase journeys use `test.step` for a readable report.
+- **Each run cleans up after itself.** `config/global-setup.ts` gives every run an id, and the factories title created events `E2E-<run id> …`. After all EventHub tests finish (pass or fail), the `teardown-eventhub` project (`tests/eventhub/cleanup.teardown.ts`) deletes exactly those events through the API, which also deletes their bookings. Other runs' data is never touched. This matters because EventHub keeps at most **6 custom events and 9 bookings** per account and silently replaces the oldest, so overlapping runs would otherwise evict each other's events mid-test.
 
 ---
 
