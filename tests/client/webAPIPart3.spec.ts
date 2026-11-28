@@ -3,6 +3,7 @@ import testData from "../../config/testData";
 import { EcomApi } from "../../api/ecomApi";
 import { mockEmptyOrders, mockEmptyProducts } from "../../mocks/ecomMocks";
 import { DashboardPage, OrdersPage } from "../../pages/client";
+import { TAG } from "../../config/tags";
 
 const client = testData.client;
 
@@ -18,7 +19,7 @@ test.beforeAll(async () => {
   await apiContext.dispose();
 });
 
-test("Place the order", async ({ page }) => {
+test("Place the order", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({ page }) => {
   // Seed the auth token so the SPA loads already logged in.
   await page.addInitScript((value) => {
     globalThis.localStorage.setItem("token", value);
@@ -35,7 +36,7 @@ test("Place the order", async ({ page }) => {
   await page.close();
 });
 
-test("Verify the blank Items Page", async ({ page }) => {
+test("Verify the blank Items Page", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({ page }) => {
   await page.addInitScript((value) => {
     globalThis.localStorage.setItem("token", value);
   }, products.token);

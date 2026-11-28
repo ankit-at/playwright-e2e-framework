@@ -1,9 +1,10 @@
 import { test, expect } from "../../fixtures";
+import { TAG } from "../../config/tags";
 
 // Same end-to-end flow as events.spec.ts, kept as a separate scenario. Login is
 // handled once per worker by the authenticated fixture; the spec only arranges
 // (via page objects) and asserts.
-test("End to End Event Booking Flow", async ({
+test("End to End Event Booking Flow", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
   page,
   adminEventsPage,
   eventsPage,

@@ -1,9 +1,10 @@
 import { test, expect } from "../../fixtures";
+import { TAG } from "../../config/tags";
 
 // Login happens once per run in the setup-eventhub project (tests/eventhub/auth.setup.ts),
 // so this test starts already signed in. All UI interaction goes through page
 // objects; the spec is arrange + assertions only.
-test("create event via UI, book it, and verify seat reduction", async ({
+test("create event via UI, book it, and verify seat reduction", { tag: [TAG.regression, TAG.ui, TAG.e2e] }, async ({
   page,
   adminEventsPage,
   eventsPage,

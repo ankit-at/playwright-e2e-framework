@@ -47,7 +47,7 @@ pipeline {
                 GMAIL_PASSWORD = credentials('GMAIL_PASSWORD')
             }
             steps {
-                sh 'npm test'
+                sh 'npm test'   // smoke + regression (--grep-invert @perf)
                 sh 'npx allure generate allure-results --clean -o allure-report'
             }
         }
@@ -66,7 +66,7 @@ pipeline {
                 REQUIRED_SECRETS = 'RSA_EMAIL,RSA_PASSWORD'
             }
             steps {
-                sh 'npx playwright test tests/client/performance.spec.ts --reporter=line'
+                sh 'npx playwright test --grep @perf --reporter=line'
             }
         }
     }

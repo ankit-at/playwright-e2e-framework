@@ -1,6 +1,7 @@
 import { test, expect } from "../../fixtures";
+import { TAG } from "../../config/tags";
 
-test("should have correct title", async ({ page, automationPracticePage: practice }) => {
+test("should have correct title", { tag: [TAG.regression, TAG.ui] }, async ({ page, automationPracticePage: practice }) => {
   await practice.open();
 
   // Show / hide
