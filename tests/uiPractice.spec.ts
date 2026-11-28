@@ -11,7 +11,7 @@ test.describe("Happy Flow (shared session)", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: "auth.json" });
+    context = await browser.newContext();
     page = await context.newPage();
     practice = new AutomationPracticePage(page);
     await practice.open();

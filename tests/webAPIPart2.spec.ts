@@ -18,14 +18,17 @@ let orders: OrdersPage;
 test.describe("API Testing Part2", () => {
   test.describe.configure({ mode: "serial" });
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeAll(async ({ browser }, testInfo) => {
     context = await browser.newContext();
     page = await context.newPage();
     await new LoginPage(page).login(client.credentials.email, client.credentials.password);
     await page.waitForLoadState("networkidle");
-    await context.storageState({ path: "state.json" });
+    // Per-test output path: two specs used to share ./state.json at the repo root,
+    // so parallel workers could overwrite each other's session file.
+    const statePath = testInfo.outputPath("state.json");
+    await context.storageState({ path: statePath });
 
-    newWebContext = await browser.newContext({ storageState: "state.json" });
+    newWebContext = await browser.newContext({ storageState: statePath });
     page1 = await newWebContext.newPage();
 
     dashboard = new DashboardPage(page1);

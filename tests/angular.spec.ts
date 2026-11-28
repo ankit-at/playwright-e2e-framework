@@ -13,9 +13,7 @@ test.describe("Angular App", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({
-      storageState: "auth.json", // already logged in
-    });
+    context = await browser.newContext();
     page = await context.newPage();
     form = new AngularFormPage(page);
     await form.open();

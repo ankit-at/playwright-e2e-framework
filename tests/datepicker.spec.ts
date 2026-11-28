@@ -1,12 +1,10 @@
 import { test, expect } from "../fixtures/practice.fixtures";
 import testData from "../config/testData";
-import authState from "../auth.json";
 
 const { date } = testData.datepicker;
 
 test.describe("Date Picker", () => {
-  test.beforeEach(async ({ context, datePickerPage }) => {
-    await context.addCookies(authState.cookies);
+  test.beforeEach(async ({ datePickerPage }) => {
     await datePickerPage.open();
   });
 
