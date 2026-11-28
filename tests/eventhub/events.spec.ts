@@ -1,5 +1,6 @@
 import { test, expect } from "../../fixtures";
 import { TAG } from "../../config/tags";
+import { buildEvent, buildCustomer } from "../../test-data/factories";
 
 // Login happens once per run in the setup-eventhub project (tests/eventhub/auth.setup.ts),
 // so this test starts already signed in. All UI interaction goes through page
@@ -15,8 +16,9 @@ test("create event via UI, book it, and verify seat reduction", { tag: [TAG.regr
   test.setTimeout(120000);
 
   // ── Create a bookable event (static demo events are unbookable) ───────────
-  const eventTitle = `Test Event ${Date.now()}`;
-  await adminEventsPage.createEvent({ title: eventTitle });
+  const event = buildEvent();
+  const eventTitle = event.title;
+  await adminEventsPage.createEvent(event);
   await expect(adminEventsPage.successToast).toBeVisible();
   console.log(`Created event: "${eventTitle}"`);
 
@@ -33,11 +35,7 @@ test("create event via UI, book it, and verify seat reduction", { tag: [TAG.regr
   // ── Fill the booking form ────────────────────────────────────────────────
   await bookingPage.waitUntilReady();
   await expect(bookingPage.ticketCount).toHaveText("1");
-  await bookingPage.fillCustomerDetails({
-    name: "Test Student",
-    email: "test.student@example.com",
-    phone: "9876543210",
-  });
+  await bookingPage.fillCustomerDetails(buildCustomer());
   await bookingPage.confirm();
 
   // ── Verify booking confirmation ──────────────────────────────────────────

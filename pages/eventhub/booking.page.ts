@@ -26,11 +26,8 @@ export class BookingPage extends EventHubPage {
     }
   }
 
-  async fillCustomerDetails({
-    name = "Test Student",
-    email = "test.student@example.com",
-    phone = "+91 98765 43210",
-  }: CustomerDetails = {}): Promise<void> {
+  /** Fill the customer section. Build `customer` with buildCustomer(). */
+  async fillCustomerDetails({ name, email, phone }: Required<CustomerDetails>): Promise<void> {
     await this.actions.fill(this.fullNameInput, name);
     await this.actions.fill(this.emailInput, email);
     await this.actions.fill(this.phoneInput, phone);

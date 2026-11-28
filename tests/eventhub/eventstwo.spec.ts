@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures";
 import type { AdminEventsPage, EventsPage, BookingPage, MyBookingsPage } from "../../pages/eventhub";
 import { TAG } from "../../config/tags";
+import { buildEvent, buildCustomer } from "../../test-data/factories";
 
 /**
  * Arrange: create a fresh event and book `tickets` of it, landing on the
@@ -16,11 +17,10 @@ async function bookFreshEvent(
   }: { adminEventsPage: AdminEventsPage; eventsPage: EventsPage; bookingPage: BookingPage },
   tickets: number,
 ): Promise<void> {
-  const eventTitle = "Refund Test Event " + Date.now();
-  await adminEventsPage.createEvent({
-    title: eventTitle,
-    description: "Playwright refund test event",
-  });
+  // Enough seats for the largest booking a test makes (group = 3 tickets).
+  const event = buildEvent({ seats: 50 });
+  const eventTitle = event.title;
+  await adminEventsPage.createEvent(event);
 
   await eventsPage.open();
   const card = eventsPage.cardByTitle(eventTitle);
@@ -28,11 +28,7 @@ async function bookFreshEvent(
 
   await bookingPage.waitUntilReady();
   await bookingPage.addTickets(tickets - 1); // 1 ticket = 0 extra clicks
-  await bookingPage.fillCustomerDetails({
-    name: "Ankit",
-    email: "ankit@example.com",
-    phone: "+91 98765 43210",
-  });
+  await bookingPage.fillCustomerDetails(buildCustomer());
   await bookingPage.confirm();
   await bookingPage.confirmationHeading
     .waitFor({ state: "visible", timeout: 15000 })

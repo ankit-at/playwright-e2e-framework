@@ -86,6 +86,7 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **One `test` for every spec.** `fixtures/index.ts` merges the per-app fixture sets with `mergeTests()`, so any spec can request any page object or API client by name (`clientLoginPage`, `eventHubApi`, `productsPage`, …). Fixtures stay lazy, and names are unique across apps.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
+- **Data factories, not hard-coded data.** `test-data/factories.ts` builds realistic, unique records with faker (`buildEvent()`, `buildCustomer()`, `buildCard()`, each with overrides). Created records start with `E2E` and carry a random id, so parallel runs never collide and leftovers are easy to find; event dates are always in the future. Set `FAKER_SEED` to reproduce the same names and emails. Page objects take complete data objects and hold no default values.
 - **Tags, not file lists.** Every test carries exactly one tier tag (`@smoke`, `@regression` or `@perf`) plus type tags (`@ui`, `@api`, `@e2e`, `@mock`, `@security`) from `config/tags.ts`. Runs select by tag, so a new test joins the right run without editing scripts or CI, and `npm run check:tags` (run in CI) fails if a test is missing its tier tag.
 - **Single, typed, validated config.** URLs and test data live in `config/environments/<env>.ts` (selected with `ENV`, default `qa`). Credentials come only from the environment and are validated with **zod** in `config/env.ts`; a global setup stops the run up front, naming any missing variable. `config/testData.ts` merges the two into one frozen object.
 - **One project per app.** `playwright.config.ts` defines `client`, `eventhub`, `protocommerce` and `practice` projects. Each owns a folder under `tests/` and sets the `baseURL` its page objects navigate relative to (`goto("/login")`), so the same code runs against any `ENV`.
@@ -125,7 +126,9 @@ playwright-e2e-framework/
 ├── utils/
 │   ├── links.ts                      # broken-link sweeper
 │   └── perf.ts                       # percentile / summary stats for the perf benchmark
-├── test-data/                        # JSON mock payloads (sixEvents / fourEvents)
+├── test-data/
+│   ├── factories.ts                  # buildEvent / buildCustomer / buildCard (faker, E2E-prefixed)
+│   └── *.json                        # mock payloads (sixEvents / fourEvents)
 ├── tests/                            # specs, one folder per Playwright project
 │   ├── client/                       #   RSA e-commerce: UI, API, hybrid, performance
 │   ├── eventhub/                     #   EventHub UI + IDOR; auth.setup.ts = login setup project
