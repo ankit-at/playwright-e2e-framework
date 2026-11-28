@@ -2,12 +2,13 @@ import { EventHubPage } from "./eventhub.page";
 
 export type EventDetails = {
   title: string;
-  description?: string;
-  city?: string;
-  venue?: string;
-  dateTime?: string;
-  price?: string | number;
-  seats?: string | number;
+  description: string;
+  city: string;
+  venue: string;
+  /** `datetime-local` value, e.g. "2027-03-01T10:00" */
+  dateTime: string;
+  price: string | number;
+  seats: string | number;
 };
 
 /**
@@ -28,15 +29,8 @@ export class AdminEventsPage extends EventHubPage {
     await this.actions.goto("/admin/events");
   }
 
-  async createEvent({
-    title,
-    description = "Playwright test event",
-    city = "Test City",
-    venue = "Test Venue",
-    dateTime = "2027-12-31T10:00",
-    price = "100",
-    seats = "50",
-  }: EventDetails): Promise<void> {
+  /** Fill and submit the create-event form. Build `event` with buildEvent(). */
+  async createEvent({ title, description, city, venue, dateTime, price, seats }: EventDetails): Promise<void> {
     await this.open();
     await this.actions.fill(this.titleInput, title);
     await this.actions.fill(this.descriptionInput, description);

@@ -1,5 +1,6 @@
 import { test, expect } from "../../fixtures";
 import { TAG } from "../../config/tags";
+import { buildEvent, buildCustomer } from "../../test-data/factories";
 
 // Same end-to-end flow as events.spec.ts, kept as a separate scenario. Login is
 // handled once per worker by the authenticated fixture; the spec only arranges
@@ -13,8 +14,9 @@ test("End to End Event Booking Flow", { tag: [TAG.regression, TAG.ui, TAG.e2e] }
 }) => {
   test.setTimeout(120000);
 
-  const eventTitle = "Test Event" + Date.now();
-  await adminEventsPage.createEvent({ title: eventTitle });
+  const event = buildEvent();
+  const eventTitle = event.title;
+  await adminEventsPage.createEvent(event);
   await expect(adminEventsPage.successToast).toBeVisible();
 
   await eventsPage.open();
@@ -29,11 +31,7 @@ test("End to End Event Booking Flow", { tag: [TAG.regression, TAG.ui, TAG.e2e] }
   await bookingPage.waitUntilReady();
   await expect(bookingPage.ticketCount).toHaveText("1");
 
-  await bookingPage.fillCustomerDetails({
-    name: "Ankit",
-    email: "ankit@example.com",
-    phone: "+91 98765 42210",
-  });
+  await bookingPage.fillCustomerDetails(buildCustomer());
   await bookingPage.confirm();
 
   await expect(bookingPage.bookingRef).toBeVisible();

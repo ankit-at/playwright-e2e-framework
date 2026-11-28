@@ -29,6 +29,7 @@
     "k6/**/*.ts",
     "artillery/**/*.ts",
     "scripts/**/*.ts",
+    "test-data/**/*.ts",
     "playwright.config.ts",
     "eslint.config.js"
   ],

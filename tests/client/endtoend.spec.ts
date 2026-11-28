@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import testData from "../../config/testData";
 import { LoginPage, DashboardPage, CartPage, PaymentPage, OrdersPage } from "../../pages/client";
 import { TAG } from "../../config/tags";
+import { buildCard } from "../../test-data/factories";
 
 const client = testData.client;
 
@@ -55,7 +56,7 @@ test.describe("Happy Flow (shared session)", { tag: [TAG.regression, TAG.ui, TAG
   test("Verify credit card details and place order", async () => {
     await cart.checkout();
     await payment.waitForCreditCardForm();
-    await payment.fillCardAndApplyCoupon();
+    await payment.fillCardAndApplyCoupon(buildCard());
 
     await expect(payment.couponAppliedMessage).toHaveText("* Coupon Applied");
     await expect(payment.userNameLabel).toHaveText(client.credentials.email);

@@ -41,15 +41,15 @@ export class PaymentPage extends ClientPage {
     await this.actions.waitFor(this.creditCardActive);
   }
 
-  /** Fill the card form and apply the coupon. */
+  /** Fill the card form and apply the coupon. Build `card` with buildCard(). */
   async fillCardAndApplyCoupon({
-    number = "1111 1111 1111 1111 ",
-    month = "12",
-    year = "25",
-    cvv = "102",
-    nameOnCard = "Ankit",
-    coupon = "rahulshettyacademy",
-  }: CardDetails = {}): Promise<void> {
+    number,
+    month,
+    year,
+    cvv,
+    nameOnCard,
+    coupon,
+  }: Required<CardDetails>): Promise<void> {
     await this.actions.fill(this.cardNumberInput, number);
     await this.actions.selectOption(this.monthSelect, month);
     await this.actions.selectOption(this.yearSelect, year);
