@@ -37,8 +37,8 @@ owners, not here.
 ## Security practices in this repository
 
 - **No committed secrets.** Credentials live only in a gitignored `.env` locally
-  and in GitHub Actions / Jenkins **secrets** in CI; the tracked `.properties`
-  files leave them blank. **Secret scanning + push protection** are enabled.
+  and in GitHub Actions / Jenkins **secrets** in CI; the tracked config files
+  (`config/environments/*.ts`) hold only URLs and non-secret test data. **Secret scanning + push protection** are enabled.
 - **Least-privilege CI.** GitHub Actions runs with `permissions: contents: read`,
   and secrets are scoped to the test step only (install steps never see them).
 - **No credential-bearing artifacts.** On CI, traces/screenshots are disabled and
