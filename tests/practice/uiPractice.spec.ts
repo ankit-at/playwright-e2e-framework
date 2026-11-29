@@ -39,14 +39,25 @@ test.describe("AutomationPractice widgets", { tag: [TAG.regression, TAG.ui] }, (
   });
 
   test("web tables can be read", async ({ automationPracticePage: practice }) => {
-    console.table(await practice.readTable(0));
-    console.table(await practice.readTable(1));
+    for (const table of [0, 1]) {
+      const rows = await practice.readTable(table);
+      expect(rows.length, `table ${table} has data rows`).toBeGreaterThan(0);
+      // Every row is keyed by the table's (non-empty) header texts.
+      const headers = Object.keys(rows[0]);
+      expect(headers.length).toBeGreaterThan(1);
+      expect(headers.every((h) => h.length > 0)).toBe(true);
+    }
   });
 
   test("broken-link sweep", async ({ page }) => {
     test.setTimeout(90_000); // probes every link on the page over HTTP
     const result = await findBrokenLinks(page, "a");
-    console.log("Broken Links:", result.brokenLinks);
-    console.log("Empty Links:", result.emptyLinks);
+    // The page has one deliberately broken link (…/brokenlink → 404). Finding it
+    // proves the sweeper works; the full results go into the report.
+    await test.info().attach("link-sweep.json", {
+      body: JSON.stringify(result, null, 2),
+      contentType: "application/json",
+    });
+    expect(result.brokenLinks.map((l) => l.href)).toContainEqual(expect.stringMatching(/\/brokenlink$/));
   });
 });

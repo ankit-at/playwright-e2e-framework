@@ -16,6 +16,7 @@ test("customer buys a product from the store", { tag: [TAG.regression, TAG.ui, T
   cartPage,
   paymentPage,
   ordersPage,
+  addOpenProductToCart,
 }) => {
   test.setTimeout(90_000);
 
@@ -26,7 +27,7 @@ test("customer buys a product from the store", { tag: [TAG.regression, TAG.ui, T
 
   await test.step("add it to the cart", async () => {
     await dashboardPage.viewFirstProduct();
-    await dashboardPage.addToCartUntilCounted(expect);
+    await addOpenProductToCart();
     await dashboardPage.goToCart();
     // The account's cart can hold items from other tests/runs: look for ours.
     await expect(cartPage.cartProducts.filter({ hasText: client.productName }).first()).toBeVisible();

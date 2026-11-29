@@ -19,8 +19,11 @@ export default defineConfig({
   // Prevents a stray test.only from silently disabling the entire suite on CI
   forbidOnly: !!process.env.CI,
 
-  // Live third-party sites (EventHub, RSA) can be slow — absorb transient failures
-  retries: process.env.CI ? 3 : 0,
+  // One retry absorbs a genuinely transient blip on the live third-party sites.
+  // Known flakiness is handled where it happens (e.g. toPass for the shop's
+  // add-to-cart quirk) instead of hiding behind retries; a test that needs its
+  // retry shows up as "flaky" in the report.
+  retries: process.env.CI ? 1 : 0,
 
   // GitHub-hosted runners have 2 vCPUs — 5 workers causes CPU thrash and login
   // timeouts

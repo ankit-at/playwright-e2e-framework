@@ -32,7 +32,9 @@ export class PageActions {
   }
 
   /** Wait for a specific load state. */
-  async waitForLoadState(state?: "load" | "domcontentloaded" | "networkidle"): Promise<void> {
+  // "networkidle" is deliberately not offered: it is unreliable on SPAs (it can
+  // resolve before content renders). Wait for the element or response you need.
+  async waitForLoadState(state?: "load" | "domcontentloaded"): Promise<void> {
     await this.page.waitForLoadState(state);
   }
 
@@ -98,11 +100,6 @@ export class PageActions {
   /** Wait for a network response matching a URL glob/pattern. */
   async waitForResponse(url: string | RegExp): Promise<void> {
     await this.page.waitForResponse(url);
-  }
-
-  /** Fixed pause (use sparingly — prefer waiting on a condition). */
-  async waitForTimeout(ms: number): Promise<void> {
-    await this.page.waitForTimeout(ms);
   }
 
   // ── Text ────────────────────────────────────────────────────────────────────
