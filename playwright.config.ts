@@ -1,7 +1,85 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, type Project } from "@playwright/test";
 // Importing testData also loads the local .env (config/env.ts) and selects ENV.
 import testData from "./config/testData";
 import { authState } from "./config/authState";
+
+// Setup/teardown projects: log in once per run and save sessions (and clean up
+// EventHub data). They always run on Chromium; the saved storageState is just
+// cookies + localStorage, so every browser's app projects can reuse it.
+const setupProjects: Project[] = [
+  // Seeds the EventHub accounts and logs in once per run, saving the session
+  // for the `eventhub` project. Its teardown deletes the data this run created.
+  {
+    name: "setup-eventhub",
+    testDir: "./tests/eventhub",
+    testMatch: "auth.setup.ts",
+    teardown: "teardown-eventhub",
+    use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
+  },
+  {
+    name: "teardown-eventhub",
+    testDir: "./tests/eventhub",
+    testMatch: "cleanup.teardown.ts",
+    use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
+  },
+  // Logs in to the client shop once per run and saves the session.
+  {
+    name: "setup-client",
+    testDir: "./tests/client",
+    testMatch: "auth.setup.ts",
+    use: { browserName: "chromium", baseURL: testData.client.baseURL },
+  },
+];
+
+// The app projects, on Chromium.
+const appProjects: Project[] = [
+  {
+    name: "eventhub",
+    testDir: "./tests/eventhub",
+    dependencies: ["setup-eventhub"],
+    use: {
+      browserName: "chromium",
+      baseURL: testData.eventhub.baseURL,
+      storageState: authState.eventhub,
+    },
+  },
+  {
+    name: "client",
+    testDir: "./tests/client",
+    dependencies: ["setup-client"],
+    use: {
+      browserName: "chromium",
+      baseURL: testData.client.baseURL,
+      storageState: authState.client,
+    },
+  },
+  {
+    name: "protocommerce",
+    testDir: "./tests/protocommerce",
+    use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
+  },
+  {
+    name: "practice",
+    testDir: "./tests/practice",
+    use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
+  },
+];
+
+// Nightly cross-browser coverage (CROSS_BROWSER=1, set only by the nightly
+// cross-browser CI job): Firefox and WebKit copies of every app project, named
+// "<app>-firefox" / "<app>-webkit". Visual and a11y checks stay Chromium-only —
+// their baselines were recorded on Chromium, so other engines differ by design,
+// not because of a bug.
+const crossBrowserProjects: Project[] = process.env.CROSS_BROWSER
+  ? (["firefox", "webkit"] as const).flatMap((browserName) =>
+      appProjects.map((app) => ({
+        ...app,
+        name: `${app.name}-${browserName}`,
+        grepInvert: /@visual|@a11y/,
+        use: { ...app.use, browserName },
+      })),
+    )
+  : [];
 
 /**
  * @see https://playwright.dev/docs/test-configuration
@@ -74,60 +152,7 @@ export default defineConfig({
   // One project per app under test. Each owns a folder under tests/ and the host
   // its page objects navigate relative to (baseURL), so specs and page objects use
   // paths like "/login" and work in any ENV. Run one app with --project=<name>.
-  // All run on Chromium: the apps are third-party live sites, so we deliberately
-  // don't fan out across browsers on every run (cost + flakiness).
-  projects: [
-    // Seeds the EventHub accounts and logs in once per run, saving the session
-    // for the `eventhub` project. Its teardown deletes the data this run created.
-    {
-      name: "setup-eventhub",
-      testDir: "./tests/eventhub",
-      testMatch: "auth.setup.ts",
-      teardown: "teardown-eventhub",
-      use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
-    },
-    {
-      name: "teardown-eventhub",
-      testDir: "./tests/eventhub",
-      testMatch: "cleanup.teardown.ts",
-      use: { browserName: "chromium", baseURL: testData.eventhub.baseURL },
-    },
-    {
-      name: "eventhub",
-      testDir: "./tests/eventhub",
-      dependencies: ["setup-eventhub"],
-      use: {
-        browserName: "chromium",
-        baseURL: testData.eventhub.baseURL,
-        storageState: authState.eventhub,
-      },
-    },
-    // Logs in to the client shop once per run and saves the session.
-    {
-      name: "setup-client",
-      testDir: "./tests/client",
-      testMatch: "auth.setup.ts",
-      use: { browserName: "chromium", baseURL: testData.client.baseURL },
-    },
-    {
-      name: "client",
-      testDir: "./tests/client",
-      dependencies: ["setup-client"],
-      use: {
-        browserName: "chromium",
-        baseURL: testData.client.baseURL,
-        storageState: authState.client,
-      },
-    },
-    {
-      name: "protocommerce",
-      testDir: "./tests/protocommerce",
-      use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
-    },
-    {
-      name: "practice",
-      testDir: "./tests/practice",
-      use: { browserName: "chromium", baseURL: testData.practiceSitesURL },
-    },
-  ],
+  // Everything runs on Chromium by default; the nightly cross-browser job adds
+  // Firefox and WebKit copies of the app projects (CROSS_BROWSER=1, see below).
+  projects: [...setupProjects, ...appProjects, ...crossBrowserProjects],
 });

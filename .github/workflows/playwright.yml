@@ -189,6 +189,54 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # Nightly (and manual) cross-browser run: every app test except @visual, @a11y
+  # and @perf, on Firefox and WebKit. Not on push/PR, so pull requests stay fast;
+  # browser-specific breakage shows up in the next nightly run. Login setup and
+  # cleanup still run on Chromium (their saved sessions work in any browser).
+  cross-browser:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.update_visual_baselines != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run tests on Firefox and WebKit
+        run: npx playwright test --grep-invert @perf --project='*-firefox' --project='*-webkit'
+        env:
+          CI: true
+          CROSS_BROWSER: "1"
+          RSA_EMAIL: ${{ secrets.RSA_EMAIL }}
+          RSA_PASSWORD: ${{ secrets.RSA_PASSWORD }}
+          PROTO_USER: ${{ secrets.PROTO_USER }}
+          PROTO_PASS: ${{ secrets.PROTO_PASS }}
+          YAHOO_EMAIL: ${{ secrets.YAHOO_EMAIL }}
+          YAHOO_PASSWORD: ${{ secrets.YAHOO_PASSWORD }}
+          GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
+          GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+
+      # Same public-repo rule as the main test job: report only on success.
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: playwright-report-cross-browser
+          path: playwright-report/
+          retention-days: 14
+
   # Manual only (Run workflow → update_visual_baselines). Renders the visual
   # regression baselines on the same runner image that compares them, then
   # prints each PNG base64-encoded between VISUAL-BASELINE markers in the log
