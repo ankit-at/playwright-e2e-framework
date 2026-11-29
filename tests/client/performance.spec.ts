@@ -177,9 +177,15 @@ test("Login flow performance benchmark", { tag: [TAG.perf] }, async ({ browser }
   // Assert MEDIAN against budgets (stable; one slow run won't fail the gate).
   expect(stats.loadComplete.p50, "median login page load").toBeLessThan(BUDGET.loadComplete);
   expect(stats.fcp.p50, "median FCP").toBeLessThan(BUDGET.fcp);
-  if (stats.lcp.p50 != null) expect(stats.lcp.p50, "median LCP").toBeLessThan(BUDGET.lcp);
+  // LCP / products-API timings can be missing in a run (null); a missing metric
+  // is not a budget breach, so the check accepts null explicitly.
+  const { p50: lcp } = stats.lcp;
+  expect(lcp === null || lcp < BUDGET.lcp, `median LCP ${lcp}ms < ${BUDGET.lcp}ms`).toBe(true);
   expect(stats.tbt.p50, "median TBT").toBeLessThan(BUDGET.tbt);
   expect(stats.loginToLanding.p50, "median login->landing").toBeLessThan(BUDGET.loginToLanding);
-  if (stats.productsApi.p50 != null)
-    expect(stats.productsApi.p50, "median products API").toBeLessThan(BUDGET.productsApi);
+  const { p50: productsApi } = stats.productsApi;
+  expect(
+    productsApi === null || productsApi < BUDGET.productsApi,
+    `median products API ${productsApi}ms < ${BUDGET.productsApi}ms`,
+  ).toBe(true);
 });

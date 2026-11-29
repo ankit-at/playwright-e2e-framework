@@ -82,8 +82,5 @@ test("Child Window Handling", { tag: [TAG.regression, TAG.ui] }, async ({ browse
   await page.bringToFront();
 
   await loginPage.usernameInput.fill(email);
-  const validateEmail = await loginPage.usernameInput.inputValue();
-  // Do not log validateEmail — it is the email address.
-
-  expect(validateEmail).toBe(email);
+  await expect(loginPage.usernameInput).toHaveValue(email);
 });

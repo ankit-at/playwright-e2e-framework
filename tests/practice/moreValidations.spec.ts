@@ -44,8 +44,13 @@ test.describe("AutomationPractice interactions", { tag: [TAG.regression, TAG.ui]
     // Arm the listener and click together, so the navigation can't be missed.
     await Promise.all([
       page.waitForEvent("framenavigated"),
+      // The menu is CSS-hover driven and can report "not visible" mid-hover;
+      // force skips that actionability check for this one revealed link.
+      // eslint-disable-next-line playwright/no-force-option
       practice.mouseHoverContent.locator("a", { hasText: "Reload" }).click({ force: true }),
     ]);
+    // "Reload" reloads the same page.
+    await expect(page).toHaveURL(/\/AutomationPractice\/$/);
   });
 
   test("iframe content can be navigated", async ({ automationPracticePage: practice }) => {
