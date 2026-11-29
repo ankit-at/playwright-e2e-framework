@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch: # manual trigger from GitHub UI
+    inputs:
+      update_visual_baselines:
+        description: "Render visual-regression baselines (visual-baselines job) instead of running the suite"
+        type: boolean
+        default: false
   schedule:
     - cron: "0 2 * * *" # nightly at 02:00 UTC
 
@@ -53,6 +58,7 @@ jobs:
     # covers them.
     if: >-
       github.actor != 'dependabot[bot]' &&
+      github.event.inputs.update_visual_baselines != 'true' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -183,9 +189,65 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # Manual only (Run workflow → update_visual_baselines). Renders the visual
+  # regression baselines on the same runner image that compares them, then
+  # prints each PNG base64-encoded between VISUAL-BASELINE markers in the log
+  # (and uploads them as an artifact) so they can be reviewed and committed.
+  # The screenshots contain only mocked event data; the header with the
+  # account email is hidden while capturing (test-data/visual-hide-header.css).
+  visual-baselines:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.update_visual_baselines == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Render baselines
+        run: npx playwright test --project=eventhub --grep @visual --update-snapshots=all
+        env:
+          CI: true
+          REQUIRED_SECRETS: RSA_EMAIL,RSA_PASSWORD,YAHOO_EMAIL,YAHOO_PASSWORD,GMAIL_EMAIL,GMAIL_PASSWORD
+          RSA_EMAIL: ${{ secrets.RSA_EMAIL }}
+          RSA_PASSWORD: ${{ secrets.RSA_PASSWORD }}
+          YAHOO_EMAIL: ${{ secrets.YAHOO_EMAIL }}
+          YAHOO_PASSWORD: ${{ secrets.YAHOO_PASSWORD }}
+          GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
+          GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+
+      - name: Print baselines (base64) to the log
+        run: |
+          shopt -s globstar
+          for f in tests/**/*-snapshots/*.png; do
+            echo "VISUAL-BASELINE-BEGIN $f"
+            base64 -w 0 "$f" | fold -w 4000
+            echo
+            echo "VISUAL-BASELINE-END $f"
+          done
+
+      - name: Upload baselines
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: tests/**/*-snapshots/*.png
+          retention-days: 3
+
   load-tests: # perf/load only on schedule or manual — never blocks a PR
     runs-on: ubuntu-latest
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.update_visual_baselines != 'true')
 
     steps:
       - uses: actions/checkout@v7

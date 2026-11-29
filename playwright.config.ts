@@ -30,7 +30,19 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
 
   timeout: 30 * 1000,
-  expect: { timeout: 30 * 1000 },
+  expect: {
+    timeout: 30 * 1000,
+    // Visual baselines are rendered on GitHub's Linux runners (see the
+    // visual-baselines job). Allow at most a few stray anti-aliased pixels: a
+    // ratio-based tolerance would let small real changes (one digit of a price)
+    // slip through on a large element.
+    toHaveScreenshot: { maxDiffPixels: 10, animations: "disabled", caret: "hide" },
+  },
+
+  // Screenshot baselines depend on the exact browser build and installed fonts,
+  // so they are only compared where they were made: GitHub Actions. Elsewhere
+  // (local runs, Jenkins) toHaveScreenshot() is skipped; everything else runs.
+  ignoreSnapshots: !process.env.GITHUB_ACTIONS,
 
   // Sharded CI (PLAYWRIGHT_BLOB=1) writes blob reports that a later job merges
   // into one HTML report; other CI (Jenkins) and local runs report directly.

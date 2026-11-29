@@ -1,0 +1,4 @@
+/* Applied only while a visual baseline is captured or compared (stylePath).
+   The sticky EventHub header shows the logged-in account's email, which must
+   never be rendered into a baseline image or a CI log. */
+nav { visibility: hidden !important; }
