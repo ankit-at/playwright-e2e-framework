@@ -1,52 +1,56 @@
 import { test, expect } from "../../fixtures";
 import { TAG } from "../../config/tags";
 
-test("should have correct title", { tag: [TAG.regression, TAG.ui] }, async ({ page, automationPracticePage: practice }) => {
-  await practice.open();
-
-  // Show / hide
-  await expect(practice.displayedText).toBeVisible();
-  await practice.hideTextboxButton.click();
-  await expect(practice.displayedText).toBeHidden();
-
-  // Confirm dialog — dismiss
-  page.once("dialog", async (dialog) => {
-    expect(dialog.message()).toContain("Are you sure");
-    console.log(`Dialog message: ${dialog.message()}`);
-    await dialog.dismiss();
+// AutomationPractice: show/hide, dialogs, mouse hover and iframe. Previously one
+// test titled "should have correct title" whose dialog checks ran inside event
+// handlers (a failed expect there doesn't reliably fail the test) and whose
+// navigation check read a flag right after the click (a race).
+test.describe("AutomationPractice interactions", { tag: [TAG.regression, TAG.ui] }, () => {
+  test.beforeEach(async ({ automationPracticePage }) => {
+    await automationPracticePage.open();
   });
-  await practice.confirmButton.click();
 
-  // Mouse hover — "Top" link
-  await practice.clickMouseHoverLink("Top");
-
-  // Mouse hover — "Reload" link; assert a frame navigation fired
-  await practice.mouseHover.hover();
-  await practice.mouseHoverContent.waitFor();
-
-  let navigated = false;
-  page.once("framenavigated", () => {
-    navigated = true;
+  test("show/hide hides the text box", async ({ automationPracticePage: practice }) => {
+    await expect(practice.displayedText).toBeVisible();
+    await practice.hideTextboxButton.click();
+    await expect(practice.displayedText).toBeHidden();
   });
-  await practice.mouseHoverContent.locator("a", { hasText: "Reload" }).click({ force: true });
-  expect(navigated).toBeTruthy();
 
-  // Alert dialog — accept
-  page.once("dialog", async (dialog) => {
-    console.log(dialog.type());
-    console.log(dialog.message());
-    expect(dialog.message()).toContain("share this practice page");
-    await dialog.accept();
+  test("confirm and alert dialogs show the expected messages", async ({ page, automationPracticePage: practice }) => {
+    // Wait for the dialog as a value, assert on it in the test body, then answer it.
+    // The click only finishes once the dialog is handled, so it is awaited last.
+    const confirmDialog = page.waitForEvent("dialog");
+    const confirmClick = practice.confirmButton.click();
+    const confirm = await confirmDialog;
+    expect(confirm.type()).toBe("confirm");
+    expect(confirm.message()).toContain("Are you sure");
+    await confirm.dismiss();
+    await confirmClick;
+
+    const alertDialog = page.waitForEvent("dialog");
+    const alertClick = practice.alertButton.click();
+    const alert = await alertDialog;
+    expect(alert.type()).toBe("alert");
+    expect(alert.message()).toContain("share this practice page");
+    await alert.accept();
+    await alertClick;
   });
-  await practice.alertButton.click();
 
-  // Iframe
-  const frame = practice.coursesFrame();
-  await frame.locator("a:visible", { hasText: "All Access Plan" }).click();
+  test("mouse-hover menu links work", async ({ page, automationPracticePage: practice }) => {
+    await practice.clickMouseHoverLink("Top");
 
-  const content = await frame.locator(".text h2").textContent();
-  console.log(`Content: ${content}`);
+    await practice.mouseHover.hover();
+    await practice.mouseHoverContent.waitFor();
+    // Arm the listener and click together, so the navigation can't be missed.
+    await Promise.all([
+      page.waitForEvent("framenavigated"),
+      practice.mouseHoverContent.locator("a", { hasText: "Reload" }).click({ force: true }),
+    ]);
+  });
 
-  const newContent = (content ?? "").split(" ")[1].trim();
-  console.log(`Trimmed Content: ${newContent}`);
+  test("iframe content can be navigated", async ({ automationPracticePage: practice }) => {
+    const frame = practice.coursesFrame();
+    await frame.locator("a:visible", { hasText: "All Access Plan" }).click();
+    await expect(frame.locator(".text h2").first()).toHaveText(/\S/);
+  });
 });

@@ -18,6 +18,7 @@ test("Verify valid login and verify first product", { tag: [TAG.regression, TAG.
   clientLoginPage,
   dashboardPage,
   cartPage,
+  addOpenProductToCart,
 }) => {
   await clientLoginPage.login(client.credentials.email, client.credentials.password);
 
@@ -25,7 +26,7 @@ test("Verify valid login and verify first product", { tag: [TAG.regression, TAG.
   console.log(await dashboardPage.firstProductTitle().textContent());
 
   await dashboardPage.viewFirstProduct();
-  await dashboardPage.addToCartUntilCounted(expect);
+  await addOpenProductToCart();
 
   await dashboardPage.goToCart();
   await expect(cartPage.cartProducts.first()).toBeVisible();

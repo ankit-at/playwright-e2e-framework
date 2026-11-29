@@ -1,4 +1,4 @@
-import type { Expect, Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import { ClientPage } from "./client.page";
 
 /**
@@ -23,33 +23,8 @@ export class DashboardPage extends ClientPage {
     await this.actions.waitFor(this.productDetail);
   }
 
-  /**
-   * Add the open product to the cart, retrying until the cart badge actually
-   * reflects the item. The demo backend toasts "Product Added To Cart" even when
-   * the first add after landing on the detail page fails to persist server-side,
-   * so the badge counter is the source of truth (see cart-and-flakiness quirks).
-   * The `expect`s here are synchronization for that known quirk, not the test's
-   * verification.
-   * @param expect the spec's expect, injected to keep assertions out of imports
-   */
-  async addToCartUntilCounted(expect: Expect): Promise<void> {
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      await this.actions.click(this.addToCartButton);
-      try {
-        // The optimistic UI sometimes neither toasts nor persists the first add after
-        // landing on the detail page — treat BOTH a missing toast and a stale cart
-        // badge as a failed attempt and re-click, rather than hard-failing on either.
-        await expect(this.toastContainer).toContainText("Product Added To Cart", {
-          timeout: 7000,
-        });
-        await expect(this.cartBadge).toHaveText(/\d+/, { timeout: 4000 });
-        return;
-      } catch {
-        if (attempt === 5) {
-          throw new Error("Cart count never updated after 5 add-to-cart attempts");
-        }
-        await this.actions.waitForTimeout(500);
-      }
-    }
+  /** Click "Add To Cart" on the open product's detail view. */
+  async addToCart(): Promise<void> {
+    await this.actions.click(this.addToCartButton);
   }
 }

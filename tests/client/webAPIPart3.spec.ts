@@ -1,49 +1,41 @@
-import { test, request } from "@playwright/test";
+import { test, expect } from "../../fixtures";
 import testData from "../../config/testData";
-import { EcomApi } from "../../api/ecomApi";
 import { mockEmptyOrders, mockEmptyProducts } from "../../mocks/ecomMocks";
-import { DashboardPage, OrdersPage } from "../../pages/client";
 import { TAG } from "../../config/tags";
 
 const client = testData.client;
 
-let order: { token: string; customerId: string; orderID: string };
-let products: { token: string; productList: unknown };
+// Empty states the real account can never show: the API is intercepted and its
+// payload replaced (mocks/ecomMocks.ts). The page starts signed in from the
+// setup-client session, so no token injection is needed.
+//
+// Each test arms waitForResponse BEFORE the action that triggers the request —
+// arming it afterwards can miss a fast response.
 
-// Seed real state via the API so the SPA can be driven into specific UI states.
-test.beforeAll(async () => {
-  const apiContext = await request.newContext();
-  const ecomApi = new EcomApi(apiContext);
-  order = await ecomApi.seedOrder();
-  products = await ecomApi.seedProducts();
-  await apiContext.dispose();
-});
-
-test("Place the order", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({ page }) => {
-  // Seed the auth token so the SPA loads already logged in.
-  await page.addInitScript((value) => {
-    globalThis.localStorage.setItem("token", value);
-  }, order.token);
-
+test("My Orders shows the empty state when the API returns no orders", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({
+  page,
+  ordersPage,
+}) => {
   await mockEmptyOrders(page);
+  await ordersPage.open();
 
-  const orders = new OrdersPage(page);
-  await orders.open();
-  await orders.goToMyOrders();
-  await page.waitForResponse(`${client.apiBaseURL}/api/ecom/order/get-orders-for-customer/*`);
+  const ordersResponse = page.waitForResponse(`${client.apiBaseURL}/api/ecom/order/get-orders-for-customer/*`);
+  await ordersPage.goToMyOrders();
+  await ordersResponse;
 
-  console.log(await orders.emptyMessage.textContent());
-  await page.close();
+  await expect(ordersPage.emptyMessage).toContainText("No Orders");
+  await expect(ordersPage.orderIdCells).toHaveCount(0);
 });
 
-test("Verify the blank Items Page", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({ page }) => {
-  await page.addInitScript((value) => {
-    globalThis.localStorage.setItem("token", value);
-  }, products.token);
-
+test("store shows no products when the API returns none", { tag: [TAG.regression, TAG.ui, TAG.mock] }, async ({
+  page,
+  dashboardPage,
+}) => {
   await mockEmptyProducts(page);
 
-  const dashboard = new DashboardPage(page);
-  await dashboard.open();
-  await page.waitForLoadState("networkidle");
+  const productsResponse = page.waitForResponse(`${client.apiBaseURL}/api/ecom/product/get-all-products`);
+  await dashboardPage.open();
+  await productsResponse;
+
+  await expect(dashboardPage.productTitles).toHaveCount(0);
 });
