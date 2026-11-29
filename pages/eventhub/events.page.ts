@@ -6,6 +6,8 @@ import { EventHubPage } from "./eventhub.page";
  */
 export class EventsPage extends EventHubPage {
   readonly eventCards = this.page.getByTestId("event-card");
+  /** The grid that lays out the event cards. */
+  readonly eventGrid = this.page.locator("div.grid").filter({ has: this.page.getByTestId("event-card") });
   readonly sandboxBanner = this.page.getByText(/sandbox holds up to/i);
 
   async open(): Promise<void> {
