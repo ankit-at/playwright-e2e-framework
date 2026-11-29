@@ -3,6 +3,9 @@ import { defineConfig, type Project } from "@playwright/test";
 import testData from "./config/testData";
 import { authState } from "./config/authState";
 
+/** Opt-in CI traces (manual "debug_traces" run only); see `use` below. */
+const ciTraces = process.env.CI_TRACES === "1";
+
 // Setup/teardown projects: log in once per run and save sessions (and clean up
 // EventHub data). They always run on Chromium; the saved storageState is just
 // cookies + localStorage, so every browser's app projects can reuse it.
@@ -142,11 +145,15 @@ export default defineConfig({
     headless: true,
     // Traces/screenshots capture login request bodies, bearer tokens and filled-in
     // password fields. This repo is PUBLIC and its CI artifacts are downloadable by
-    // anyone, so we never generate them on CI (even a flaky-then-passed test would
-    // otherwise embed a trace into the uploaded report). Locally they stay on for
-    // debugging. To debug a CI failure, reproduce locally or make the repo private.
-    screenshot: process.env.CI ? "off" : "only-on-failure",
-    trace: process.env.CI ? "off" : "on-first-retry",
+    // anyone, so CI normally doesn't generate them (even a flaky-then-passed test
+    // would otherwise embed a trace into the uploaded report). Locally they stay on.
+    //
+    // CI_TRACES=1 is the opt-in for debugging a CI-only failure: set by the manual
+    // workflow run's "debug_traces" input, it keeps a trace and screenshot for
+    // every failed attempt, and the workflow uploads them only ENCRYPTED, never as
+    // a plain report (see .github/workflows/playwright.yml and the README).
+    screenshot: !process.env.CI || ciTraces ? "only-on-failure" : "off",
+    trace: !process.env.CI ? "on-first-retry" : ciTraces ? "retain-on-failure" : "off",
   },
 
   // One project per app under test. Each owns a folder under tests/ and the host
