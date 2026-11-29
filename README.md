@@ -23,6 +23,7 @@ A production-grade end-to-end test automation framework built with **Playwright 
 - [Reporting](#reporting)
 - [Environment Variables](#environment-variables)
 - [Code Quality](#code-quality)
+- [MCP Server](#mcp-server)
 
 ---
 
@@ -393,6 +394,43 @@ npm run check:tags  # every test has exactly one tier tag (@smoke / @regression 
 ```
 
 ESLint uses the **flat config** format in `eslint.config.js`: `typescript-eslint` recommended rules for all `.ts`, plus **`eslint-plugin-playwright`**'s recommended rules for `tests/` and `fixtures/`. The plugin catches Playwright-specific mistakes such as a missing `await` on an assertion (which silently never runs), `test.only`, `waitForTimeout`, `networkidle`, conditional or missing `expect`s and non-web-first assertions. Warnings fail the lint (`--max-warnings=0`), so CI enforces them. Setup and teardown files are exempt from the "must assert" and "no conditionals" rules, because they arrange and clean up rather than test. `no-console` is an error in tests and fixtures (use `test.step` / `testInfo.attach`); setup and teardown files may log a status line.
+
+---
+
+## MCP Server
+
+The repo ships an [MCP](https://modelcontextprotocol.io) config (`.mcp.json`) so an AI client — Claude Code, Claude Desktop, Cursor, … — can run this suite through tools instead of shell commands. Opening the folder in such a client launches **two** servers over stdio:
+
+| Server | What it is |
+| --- | --- |
+| `playwright` | Microsoft's official [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp) — generic "drive a browser" tools (open, click, type, snapshot). Knows nothing about this suite; use it to explore a page or prototype a selector. |
+| `playwright-e2e-framework` | This repo's own server (`mcp/server.ts`), which exposes the suite as tools. |
+
+### Tools (`playwright-e2e-framework`)
+
+| Tool | Runs | Arguments |
+| --- | --- | --- |
+| `list_tests` | `playwright test --list` | — |
+| `run_tests` | `playwright test …` | `spec` (one file under `tests/`, e.g. `webAPI.spec.ts`), `grep` (title filter), `headed` |
+| `run_smoke` | `npm run test:smoke` | — (every `@smoke`-tagged test) |
+| `typecheck` | `npm run typecheck` | — |
+| `lint` | `npm run lint` | — |
+
+Ask the client in plain language ("run the smoke tests", "run webAPI.spec.ts headed", "typecheck and lint") and it calls the matching tool, waits, and reports pass/fail from the tail of the log.
+
+### How it works
+
+- **Stdio + TypeScript.** The client spawns `npx tsx mcp/server.ts` and speaks JSON-RPC over stdin/stdout; logs go to stderr so they don't corrupt the channel.
+- **No shell.** Commands are spawned with an argument array, so a `spec` or `grep` value can't inject. `spec` is additionally validated and anchored to an exact file name.
+- **One command at a time.** A tool call while another is running is refused — the runs share login sessions and the EventHub sandbox (6 events / 9 bookings per account), so overlapping runs would corrupt each other's data.
+- **Clean timeouts.** Each command runs in its own process group (2 min for `--list`, 3 min for typecheck/lint, 10 min for a test run); on timeout the whole tree is killed, so no Playwright workers or browsers are orphaned.
+- **Output.** The last ~12 KB of combined stdout/stderr is returned, prefixed with the command and its exit code.
+
+### Requirements
+
+- `npm ci` first — the server imports the MCP SDK and the tools shell out to Playwright, `tsx` and ESLint.
+- A populated `.env` for anything that logs in: `run_tests` and `run_smoke` trigger the global setup, which stops with a named-variable error if a secret is missing (see [Environment Variables](#environment-variables)). `list_tests`, `typecheck` and `lint` need no secrets.
+- Because tool output is returned to the client, the `no-console` rule in tests matters here too — a test that printed a secret would surface it in the result.
 
 ---
 
