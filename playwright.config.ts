@@ -6,6 +6,15 @@ import { authState } from "./config/authState";
 /** Opt-in CI traces (manual "debug_traces" run only); see `use` below. */
 const ciTraces = process.env.CI_TRACES === "1";
 
+// On a failure Playwright attaches "error-context": the error plus a text
+// snapshot of the page. On these sites the page header shows the signed-in
+// account's email, and a flaky test keeps that attachment even after its retry
+// passes, so it would reach the published reports (HTML artifact, Allure on
+// GitHub Pages). On CI, skip the page snapshot; the error and source excerpt
+// stay. Debug-trace runs keep it, since they are only uploaded encrypted.
+// Set here, before workers start, so every worker inherits it.
+if (process.env.CI && !ciTraces) process.env.PLAYWRIGHT_NO_COPY_PROMPT ??= "1";
+
 // Setup/teardown projects: log in once per run and save sessions (and clean up
 // EventHub data). They always run on Chromium; the saved storageState is just
 // cookies + localStorage, so every browser's app projects can reuse it.
@@ -127,14 +136,18 @@ export default defineConfig({
 
   // Sharded CI (PLAYWRIGHT_BLOB=1) writes blob reports that a later job merges
   // into one HTML report; other CI (Jenkins) and local runs report directly.
+  // Every CI run also writes Allure results (published with history to GitHub
+  // Pages from main) and results/report.json, which scripts/test-summary.ts turns
+  // into the job summary (totals plus every flaky and failed test).
   reporter: process.env.PLAYWRIGHT_BLOB
-    ? [["list"], ["blob"]]
+    ? [["list"], ["blob"], ["allure-playwright"], ["json", { outputFile: "results/report.json" }]]
     : process.env.CI
     ? [
         ["list"],
         ["html", { open: "never" }],
         ["allure-playwright"],
         ["junit", { outputFile: "results/junit.xml" }],
+        ["json", { outputFile: "results/report.json" }],
       ]
     : [["list"], ["html", { open: "never" }], ["allure-playwright"]],
 
