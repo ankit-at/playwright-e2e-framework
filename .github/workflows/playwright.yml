@@ -23,6 +23,9 @@ on:
 # post-step (cache save), where the warning surfaces — not just the test run.
 env:
   NODE_OPTIONS: --disable-warning=DEP0040
+  # Optional repo variable (Settings > Secrets and variables > Actions > Variables):
+  # an integer makes the faker test data repeat across runs; unset = random data.
+  FAKER_SEED: ${{ vars.FAKER_SEED }}
 
 # Least-privilege GITHUB_TOKEN: this workflow only reads code and runs tests — it
 # never writes to the repo. Caps the blast radius if any step/dependency is compromised.

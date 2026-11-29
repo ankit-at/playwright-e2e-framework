@@ -16,6 +16,9 @@ on:
 
 env:
   NODE_OPTIONS: --disable-warning=DEP0040
+  # Optional repo variable (Settings > Secrets and variables > Actions > Variables):
+  # an integer makes the faker test data repeat across runs; unset = random data.
+  FAKER_SEED: ${{ vars.FAKER_SEED }}
 
 permissions:
   contents: read
