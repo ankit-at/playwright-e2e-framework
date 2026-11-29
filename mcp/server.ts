@@ -30,10 +30,15 @@ const MAX_OUTPUT = 12_000; // keep tool results readable — tail of the log
 /**
  * Run a command (no shell — args are passed as an array, so untrusted strings
  * like a grep pattern can't inject) and resolve with a combined, truncated log.
+ *
+ * The child is started as its own process-group leader (`detached`), so a
+ * timeout can SIGKILL the WHOLE tree. Without this, killing the direct child
+ * (`npx` / `npm`) leaves the real Playwright workers and browsers — its
+ * grandchildren — running, holding the shared login session and sandbox data.
  */
 function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd: PROJECT_ROOT, env: process.env });
+    const child = spawn(cmd, args, { cwd: PROJECT_ROOT, env: process.env, detached: true });
     let out = "";
     const capture = (d: Buffer): void => {
       out += d.toString();
@@ -42,7 +47,12 @@ function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
     child.stderr.on("data", capture);
 
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
+      // Negative pid = the process group, so the test workers and browsers die too.
+      try {
+        if (child.pid) process.kill(-child.pid, "SIGKILL");
+      } catch {
+        child.kill("SIGKILL"); // group already gone; fall back to the direct child
+      }
       out += `\n[timed out after ${Math.round(timeoutMs / MINUTE)}m]`;
     }, timeoutMs);
 
@@ -93,7 +103,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: "run_smoke",
-    description: "Run the smoke suite (`npm run test:smoke` — the API + booking-auth specs).",
+    description: "Run the smoke suite (`npm run test:smoke` — every test tagged @smoke).",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -115,6 +125,12 @@ const server = new Server(
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
 
+// One command at a time. Every tool spawns against the same checkout, and the
+// test runs share login sessions and the EventHub sandbox (max 6 events / 9
+// bookings per account), so two overlapping runs corrupt each other's data.
+// Serialising also keeps parallel runs off the 2-vCPU machine.
+let busy = false;
+
 server.setRequestHandler(CallToolRequestSchema, async (req): Promise<CallToolResult> => {
   const { name } = req.params;
   const args = (req.params.arguments ?? {}) as {
@@ -123,6 +139,24 @@ server.setRequestHandler(CallToolRequestSchema, async (req): Promise<CallToolRes
     headed?: boolean;
   };
 
+  if (busy) {
+    return fail(
+      "Another command is still running. This server runs one command at a time " +
+        "(the tests share login sessions and the EventHub sandbox). Try again when it finishes.",
+    );
+  }
+  busy = true;
+  try {
+    return await dispatch(name, args);
+  } finally {
+    busy = false;
+  }
+});
+
+async function dispatch(
+  name: string,
+  args: { spec?: string; grep?: string; headed?: boolean },
+): Promise<CallToolResult> {
   switch (name) {
     case "list_tests":
       return ok(await run("npx", ["playwright", "test", "--list"], 2 * MINUTE));
@@ -155,7 +189,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req): Promise<CallToolRes
     default:
       return fail(`Unknown tool: ${name}`);
   }
-});
+}
 
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();
