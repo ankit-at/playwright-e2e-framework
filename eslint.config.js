@@ -48,12 +48,22 @@ module.exports = tseslint.config(
     files: ["tests/**/*.ts", "fixtures/**/*.ts"],
   },
   {
+    // Tests report through the Playwright report, not the console: test.step for
+    // phases, testInfo.attach for data. Console output from parallel workers is
+    // interleaved, is not tied to a test, and is lost from the merged CI report.
+    files: ["tests/**/*.ts", "fixtures/**/*.ts"],
+    rules: { "no-console": "error" },
+  },
+  {
     // Setup/teardown projects arrange and clean up; they are not tests of the app.
     // Teardown cleanup is deliberately best-effort (it branches on API results).
     files: ["tests/**/*.setup.ts", "tests/**/*.teardown.ts"],
     rules: {
       "playwright/expect-expect": "off",
       "playwright/no-conditional-in-test": "off",
+      // Setup/teardown run once per run, not per test: a one-line status in the CI
+      // log ("[cleanup] deleted 4/4 events") is the place people look for it.
+      "no-console": "off",
     },
   },
   {

@@ -18,12 +18,16 @@ test("Verify valid username and password", { tag: [TAG.regression, TAG.ui] }, as
   await expect(productsPage.page).toHaveTitle(proto.dashboardTitle);
 });
 
-test("verify all products are displayed", { tag: [TAG.regression, TAG.ui] }, async ({ protoLoginPage, productsPage }) => {
+test("verify all products are displayed", { tag: [TAG.regression, TAG.ui] }, async ({ protoLoginPage, productsPage }, testInfo) => {
   await protoLoginPage.login(proto.credentials.username, proto.credentials.password);
 
   await productsPage.firstProduct().waitFor();
   const productNames = await productsPage.productNames();
-  console.log(productNames);
+  // The list goes into the report (products.json) rather than the console.
+  await testInfo.attach("products.json", {
+    body: JSON.stringify(productNames, null, 2),
+    contentType: "application/json",
+  });
   expect(productNames.length).toBeGreaterThan(0);
 });
 

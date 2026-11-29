@@ -114,42 +114,46 @@ async function runIteration(browser: Browser): Promise<Record<string, number | n
   }
 }
 
-test("Login flow performance benchmark", { tag: [TAG.perf] }, async ({ browser }) => {
+test("Login flow performance benchmark", { tag: [TAG.perf] }, async ({ browser }, testInfo) => {
   test.setTimeout(RUNS * 45_000);
 
+  // One step per iteration: the report and trace show each run's timing, and a
+  // failure names the run that broke.
   const samples: Array<Record<string, number | null>> = [];
   for (let i = 0; i < RUNS; i++) {
-    const m = await runIteration(browser);
-    samples.push(m);
-    console.log(`  run ${i + 1}/${RUNS}:`, JSON.stringify(m));
+    samples.push(await test.step(`run ${i + 1}/${RUNS}`, () => runIteration(browser)));
   }
 
   const stats = summarize(samples, METRIC_KEYS);
 
-  // Pretty table to console.
-  console.log("\n  ===== PERFORMANCE SUMMARY (" + RUNS + " runs) =====");
-  console.log(
-    "  " +
-      "metric".padEnd(18) +
-      "p50".padStart(8) +
-      "p95".padStart(8) +
-      "min".padStart(8) +
-      "max".padStart(8),
-  );
-  for (const k of METRIC_KEYS) {
-    const s = stats[k];
-    console.log(
-      "  " +
+  const table = [
+    `PERFORMANCE SUMMARY (${RUNS} runs)`,
+    "metric".padEnd(18) + "p50".padStart(8) + "p95".padStart(8) + "min".padStart(8) + "max".padStart(8),
+    ...METRIC_KEYS.map((k) => {
+      const s = stats[k];
+      return (
         k.padEnd(18) +
         String(s.p50).padStart(8) +
         String(s.p95).padStart(8) +
         String(s.min).padStart(8) +
         String(s.max).padStart(8) +
-        " ms",
-    );
-  }
+        " ms"
+      );
+    }),
+  ].join("\n");
 
-  // Export per-run detail (JSON) + append trend row (CSV).
+  // The full data goes into the report; the summary table also goes to the
+  // console, because the load-tests job runs with the line reporter and its log
+  // is where the numbers are read.
+  await testInfo.attach("perf-summary.txt", { body: table, contentType: "text/plain" });
+  await testInfo.attach("perf-samples.json", {
+    body: JSON.stringify({ runs: RUNS, samples, stats }, null, 2),
+    contentType: "application/json",
+  });
+  // eslint-disable-next-line no-console -- the benchmark's report in the CI log (see above)
+  console.log(`\n${table}\n`);
+
+  // Export per-run detail (JSON) + append trend row (CSV) for the trend history.
   const ts = new Date().toISOString();
   writeJson(`results/perf-detail-${ts.replace(/[:.]/g, "-")}.json`, {
     ts,
@@ -164,7 +168,6 @@ test("Login flow performance benchmark", { tag: [TAG.perf] }, async ({ browser }
     trendRow[`${k}_p95`] = stats[k].p95;
   }
   appendTrendCsv("results/perf-trend.csv", trendRow);
-  console.log("\n  Exported: results/perf-trend.csv  +  results/perf-detail-*.json");
 
   // Attach metrics to the Playwright HTML report.
   for (const k of METRIC_KEYS) {
