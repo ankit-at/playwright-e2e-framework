@@ -32,7 +32,11 @@ export default defineConfig({
   timeout: 30 * 1000,
   expect: { timeout: 30 * 1000 },
 
-  reporter: process.env.CI
+  // Sharded CI (PLAYWRIGHT_BLOB=1) writes blob reports that a later job merges
+  // into one HTML report; other CI (Jenkins) and local runs report directly.
+  reporter: process.env.PLAYWRIGHT_BLOB
+    ? [["list"], ["blob"]]
+    : process.env.CI
     ? [
         ["list"],
         ["html", { open: "never" }],
