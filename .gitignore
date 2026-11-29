@@ -20,6 +20,10 @@ results/junit.xml
 .env
 .env.*
 !.env.example
+# Saved Playwright login state (cookies / localStorage tokens)
+state.json
+# Local non-secret run settings (FAKER_SEED), loaded by config/env.ts
+seed.env
 .vscode/
 .prettier*
 
