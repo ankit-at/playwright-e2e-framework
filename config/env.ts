@@ -13,7 +13,13 @@ import dotenv from "dotenv";
 import { z } from "zod";
 import { environments, type EnvName, type EnvironmentConfig } from "./environments";
 
-dotenv.config({ path: path.resolve(__dirname, "..", ".env"), quiet: true });
+// .env holds the secrets; seed.env holds non-secret run settings (FAKER_SEED).
+// dotenv never overrides a variable that is already set, so the shell / CI wins,
+// then .env, then seed.env. Both files are gitignored and optional.
+dotenv.config({
+  path: [path.resolve(__dirname, "..", ".env"), path.resolve(__dirname, "..", "seed.env")],
+  quiet: true,
+});
 
 const envNames = Object.keys(environments) as [EnvName, ...EnvName[]];
 
@@ -48,6 +54,21 @@ export const envName: EnvName = (() => {
     throw new Error(
       `Unknown ENV "${process.env.ENV}". Available environments: ${envNames.join(", ")}`,
     );
+  }
+  return result.data;
+})();
+
+/**
+ * FAKER_SEED (optional, from .env or CI): a non-negative integer that makes the
+ * faker data in test-data/factories.ts the same on every run. Unset means
+ * random data. Throws immediately on a value that is not an integer.
+ */
+export const fakerSeed: number | undefined = (() => {
+  const raw = process.env.FAKER_SEED?.trim();
+  if (!raw) return undefined;
+  const result = z.coerce.number().int().nonnegative().safeParse(raw);
+  if (!result.success) {
+    throw new Error(`FAKER_SEED must be a non-negative integer, got "${raw}"`);
   }
   return result.data;
 })();

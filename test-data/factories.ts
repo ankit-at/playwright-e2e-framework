@@ -10,16 +10,18 @@
 //   without touching records of another run that is still in progress.
 // - Uniqueness comes from a random id, not Date.now(), so parallel workers can't
 //   collide by creating records in the same millisecond.
-// - Set FAKER_SEED to reproduce the same names/emails/etc. across runs (the
-//   unique id stays random, so seeded runs still don't collide).
+// - Set FAKER_SEED in .env (or as a CI variable) to reproduce the same
+//   names/emails/etc. across runs (the unique id stays random, so seeded runs
+//   still don't collide). It is read and validated in config/env.ts.
 //
 import { randomUUID } from "node:crypto";
 import { faker } from "@faker-js/faker";
+import { fakerSeed } from "../config/env";
 import type { EventDetails } from "../pages/eventhub/adminEvents.page";
 import type { CustomerDetails } from "../pages/eventhub/booking.page";
 import type { CardDetails } from "../pages/client/payment.page";
 
-if (process.env.FAKER_SEED) faker.seed(Number(process.env.FAKER_SEED));
+if (fakerSeed !== undefined) faker.seed(fakerSeed);
 
 /** Prefix on every record the suite creates on a live system. */
 export const E2E_PREFIX = "E2E";
