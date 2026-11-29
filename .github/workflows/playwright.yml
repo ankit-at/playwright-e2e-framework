@@ -165,12 +165,27 @@ jobs:
       # filled-in login fields (traces and screenshots are off on normal CI runs).
       # Debug-trace runs never upload a plain report: even a passing shard can
       # hold the trace of a flaky test's failed first attempt.
+      # Totals plus every flaky and failed test, on the run's summary page.
+      # Runs on failure too: it prints only titles, locations and one error line.
+      - name: Test summary
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/test-summary.ts results/report.json "shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload blob report
         uses: actions/upload-artifact@v7
         if: success() && env.CI_TRACES != '1'
         with:
           name: blob-report-${{ matrix.shardIndex }}
           path: blob-report/
+          retention-days: 1
+
+      # Allure results for the allure-pages job (same success-only rule).
+      - name: Upload Allure results
+        uses: actions/upload-artifact@v7
+        if: success() && env.CI_TRACES != '1'
+        with:
+          name: allure-results-${{ matrix.shardIndex }}
+          path: allure-results/
           retention-days: 1
 
       # Debug-trace runs only: this shard's traces, screenshots and blob report,
@@ -227,6 +242,81 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # Publishes the Allure report to GitHub Pages with its history, so trends
+  # (pass rate, retries/flakiness, durations) build up run after run. Only from
+  # main (push or nightly), only when every shard passed, and only once the repo
+  # variable ALLURE_PAGES is "true" (Pages must use "GitHub Actions" as source;
+  # see README). The only job with write permissions, and only for Pages.
+  allure-pages:
+    needs: test
+    if: >-
+      success() && vars.ALLURE_PAGES == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write # publish the site
+      id-token: write # prove to Pages that this workflow run is the publisher
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: # one publish at a time; never cancel one half-way
+      group: allure-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Download Allure results
+        uses: actions/download-artifact@v8
+        with:
+          path: allure-results
+          pattern: allure-results-*
+          merge-multiple: true
+
+      # The site is public: keep only the JSON/text attachments the suite adds
+      # on purpose (scripts/sanitize-allure.ts).
+      - name: Keep only safe attachments
+        run: npx tsx scripts/sanitize-allure.ts allure-results
+
+      # Allure builds its trends from the previous report's history/ folder,
+      # which lives on the published site. The first publish has none yet.
+      - name: Restore history from the published report
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p allure-results/history
+          for f in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+            curl -fsSL "$SITE/history/$f" -o "allure-results/history/$f" || rm -f "allure-results/history/$f"
+          done
+          echo "Restored $(ls allure-results/history | wc -l) history files."
+
+      - name: Generate Allure report
+        run: npx allure generate allure-results --clean -o allure-report
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
+
   # Nightly (and manual) cross-browser run: every app test except @visual, @a11y
   # and @perf, on Firefox and WebKit. Not on push/PR, so pull requests stay fast;
   # browser-specific breakage shows up in the next nightly run. Login setup and
@@ -277,6 +367,10 @@ jobs:
           YAHOO_PASSWORD: ${{ secrets.YAHOO_PASSWORD }}
           GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
           GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+
+      - name: Test summary
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/test-summary.ts results/report.json "Firefox + WebKit" >> "$GITHUB_STEP_SUMMARY"
 
       # Same public-repo rule as the main test job: report only on success, and
       # on debug-trace runs only encrypted.

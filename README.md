@@ -152,6 +152,8 @@ playwright-e2e-framework/
 ├── mcp/server.ts                     # MCP server exposing list/run/typecheck/lint tools (.mcp.json)
 ├── scripts/check-tags.ts             # CI check: every test has exactly one tier tag
 ├── scripts/encrypt-traces.sh         # CI: encrypts debug_traces artifacts (TRACE_PASSPHRASE)
+├── scripts/test-summary.ts           # CI: job summary (totals, flaky and failed tests) from the JSON report
+├── scripts/sanitize-allure.ts        # CI: keeps only JSON/text attachments before publishing Allure
 ├── patches/                          # patch-package fixes applied on `npm install` (postinstall)
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
@@ -261,6 +263,8 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 - The **[Azure Playwright Workspaces](https://aka.ms/pww)** steps (`--config=playwright.service.config.ts --workers=5`, authenticated via `azure/login` + `AZURE_SECRET` and `PLAYWRIGHT_SERVICE_URL`) are kept in the workflow but **commented out** until an Azure subscription is attached.
 - Node 24, least-privilege `GITHUB_TOKEN` (`contents: read`), `NODE_OPTIONS=--disable-warning=DEP0040`.
 - The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are never published in readable form. Normal CI runs record no traces or screenshots at all. To debug a failure that only happens on CI, use a manual **debug_traces** run (see [Debugging a CI failure](#debugging-a-ci-failure)): its traces are uploaded encrypted.
+- Every test job writes a **job summary** (`scripts/test-summary.ts`, from the JSON reporter): passed, flaky, failed and skipped counts, plus a table of every **flaky** test (failed, then passed on retry) and every failed test, with its location, number of attempts and the first line of its error. It runs on failure too, so the run page shows what broke without downloading anything. It prints no error details, page content or attachments, since job summaries of a public repo are public.
+- An **`allure-pages`** job publishes the Allure report, **with history**, to GitHub Pages after every green push to `main` and every green nightly run, so trends (pass rate, retries, durations) build up over time. It is the only job with write permissions (`pages: write`, `id-token: write`). It's off until you enable it (see [Allure history on GitHub Pages](#allure-history-on-github-pages)).
 - A separate **`load-tests`** job runs the performance benchmark (with its own local Chromium) on **schedule / manual only**, so it never blocks a PR.
 
 `.github/workflows/playwright-self-hosted.yml` is **manual-dispatch only** — it targets a `[self-hosted, linux, playwright]` runner; push/PR/schedule triggers were removed so jobs don't hang in `queued` until such a runner is registered.
@@ -302,6 +306,25 @@ npx playwright show-report
 npx allure generate allure-results --clean -o allure-report
 npx allure open allure-report
 ```
+
+### Allure history on GitHub Pages
+
+Locally, `allure-results/` holds one run, so the report has no trends. On CI, the `allure-pages` job keeps history across runs:
+
+1. The test shards upload their Allure results (only when they pass).
+2. The job merges them and removes every attachment that isn't JSON or plain text (`scripts/sanitize-allure.ts`).
+3. It downloads the previous report's `history/` folder from the published site, generates the new report and deploys it.
+
+**When it runs:** only for pushes to `main` and the nightly run, and only when every shard passed. Pull requests, feature branches, manual runs and failed runs never publish.
+
+One-time setup:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+2. **Settings → Secrets and variables → Actions → Variables:** add `ALLURE_PAGES` = `true`.
+
+The report is then at `https://<owner>.github.io/<repo>/`. **The site is public**, like the repo. It shows test titles, steps, timings, error messages and the suite's own JSON attachments (generated test data), and never screenshots, traces or page snapshots.
+
+On a failure, Playwright attaches `error-context`: the error plus a text snapshot of the page, which on these sites includes the header with the signed-in account's email. A flaky test keeps it even after its retry passes, so it would reach the HTML report and the Allure site. On CI, `playwright.config.ts` turns that page snapshot off (`PLAYWRIGHT_NO_COPY_PROMPT=1`). The error message and source excerpt remain. Encrypted debug-trace runs keep the snapshot.
 
 ### Debugging a CI failure
 
