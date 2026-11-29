@@ -151,6 +151,7 @@ playwright-e2e-framework/
 ├── k6/                               # k6 API + browser load tests (TS, bundled via esbuild)
 ├── mcp/server.ts                     # MCP server exposing list/run/typecheck/lint tools (.mcp.json)
 ├── scripts/check-tags.ts             # CI check: every test has exactly one tier tag
+├── scripts/encrypt-traces.sh         # CI: encrypts debug_traces artifacts (TRACE_PASSPHRASE)
 ├── patches/                          # patch-package fixes applied on `npm install` (postinstall)
 ├── infra/  docker-compose.yml        # self-hosted Jenkins / GH runner / Nginx + Allure
 ├── .github/workflows/                # GitHub Actions CI (hosted + self-hosted)
@@ -259,7 +260,7 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 - The `test` job is **sharded**: a matrix runs the suite as 2 parallel shards (`--shard=1/2`, `--shard=2/2`). Each shard runs its own setup and teardown projects with its own run id, so one shard's cleanup never touches another's data. Shards write **blob reports**, and a `merge-reports` job combines them into one HTML report. To scale, add shard indexes and raise `shardTotal`.
 - The **[Azure Playwright Workspaces](https://aka.ms/pww)** steps (`--config=playwright.service.config.ts --workers=5`, authenticated via `azure/login` + `AZURE_SECRET` and `PLAYWRIGHT_SERVICE_URL`) are kept in the workflow but **commented out** until an Azure subscription is attached.
 - Node 24, least-privilege `GITHUB_TOKEN` (`contents: read`), `NODE_OPTIONS=--disable-warning=DEP0040`.
-- The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are deliberately not published (reproduce failures locally instead).
+- The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are never published in readable form. Normal CI runs record no traces or screenshots at all. To debug a failure that only happens on CI, use a manual **debug_traces** run (see [Debugging a CI failure](#debugging-a-ci-failure)): its traces are uploaded encrypted.
 - A separate **`load-tests`** job runs the performance benchmark (with its own local Chromium) on **schedule / manual only**, so it never blocks a PR.
 
 `.github/workflows/playwright-self-hosted.yml` is **manual-dispatch only** — it targets a `[self-hosted, linux, playwright]` runner; push/PR/schedule triggers were removed so jobs don't hang in `queued` until such a runner is registered.
@@ -302,6 +303,29 @@ npx allure generate allure-results --clean -o allure-report
 npx allure open allure-report
 ```
 
+### Debugging a CI failure
+
+Locally, a failing test keeps a trace (`trace: on-first-retry`) and a screenshot. Normal CI runs keep neither: this repo is public, anyone can download its workflow artifacts, and a trace holds every request of the test, including login bodies with passwords, bearer tokens and filled-in password fields.
+
+When a failure only reproduces on CI, run the workflow manually (**Actions → Playwright Tests → Run workflow**) with **debug_traces** checked:
+
+- `CI_TRACES=1` switches on `trace: retain-on-failure` and `screenshot: only-on-failure` for the `test` shards and the `cross-browser` job. Every failed attempt keeps its trace, including the first attempt of a test that then passed on retry.
+- No readable report is uploaded from that run, even if every shard passes, since a passing shard can still hold a flaky test's failed trace. Each job packs its traces, screenshots and report into `debug-traces.tar.gz.gpg`, encrypted with AES-256 using the `TRACE_PASSPHRASE` secret (`scripts/encrypt-traces.sh`), and uploads it as `debug-traces-<shard>` / `debug-traces-cross-browser`, kept for **2 days**.
+- The run stops before any test if `TRACE_PASSPHRASE` isn't set, so traces can never be uploaded unencrypted.
+- Only people with write access can start a manual run.
+
+One-time setup: add a repository secret **`TRACE_PASSPHRASE`** (GitHub → Settings → Secrets and variables → Actions), a long random string such as the output of `openssl rand -base64 32`. Keep it in a password manager, not in the repo or chat.
+
+To read the traces, download the artifact and:
+
+```bash
+gpg --decrypt debug-traces.tar.gz.gpg | tar -xz     # asks for TRACE_PASSPHRASE
+npx playwright merge-reports --reporter html blob-report && npx playwright show-report   # test shards
+npx playwright show-trace test-results/<test-folder>/trace.zip                           # or one trace
+```
+
+Delete the artifact from the run page when you're done. If the artifact or the passphrase may have been shared, rotate the passphrase and the passwords of the test accounts (see [Test accounts](#test-accounts)).
+
 ---
 
 ## Environment Variables
@@ -314,12 +338,23 @@ Credentials are **never committed** — they come only from the environment (a g
 | `PROTO_USER` / `PROTO_PASS` | ProtoCommerce loginpagePractise account (uibasic) |
 | `YAHOO_EMAIL` / `YAHOO_PASSWORD` | EventHub booking persona (bookingAuth) |
 | `GMAIL_EMAIL` / `GMAIL_PASSWORD` | EventHub booking persona (bookingAuth) |
-
 | `ENV` | Target environment, a file in `config/environments/` (default `qa`) |
 | `REQUIRED_SECRETS` | Optional: check only these secrets (used by the performance jobs) |
 | `SKIP_SECRETS_CHECK` | Optional: `1` skips the credential check (login-free tests only) |
+| `CI_TRACES` | CI only: `1` keeps traces and screenshots of failed tests. Set by the manual **debug_traces** run, not by hand |
+| `TRACE_PASSPHRASE` | GitHub secret: encrypts the **debug_traces** artifacts (not needed locally) |
 
 `config/env.ts` validates these with zod, and `config/global-setup.ts` stops the run before any test starts if one is missing, naming it (never printing values). `playwright test --list` and type-checking need no secrets. In Jenkins they are bound per-stage via the `credentials()` helper.
+
+### Test accounts
+
+Everything a test logs in with can end up in a trace, a screenshot or a third-party demo site's database, so the suite only uses **dedicated, low-privilege test accounts**:
+
+- One account per secret, created only for this suite, on the practice sites only. Never a personal, work or admin account.
+- A unique, generated password for each, not reused anywhere else, so a leaked trace exposes nothing beyond that demo account.
+- No real personal data, payment details or anything of value on them. The checkout uses the demo store's test card, and the factories generate all customer details (`example.com` emails).
+- If possible, the email addresses should be aliases or throwaway inboxes rather than a primary address, since the sites show the email in their header. The suite hides that header in visual screenshots.
+- Rotate the passwords (and the GitHub secrets) if a debug-traces artifact or its passphrase may have been shared, or when someone with access to the secrets leaves.
 
 To add an environment, create `config/environments/<name>.ts` (typed by `EnvironmentConfig`), register it in `config/environments/index.ts`, and run with `ENV=<name>`.
 

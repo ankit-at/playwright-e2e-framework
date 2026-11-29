@@ -11,6 +11,10 @@ on:
         description: "Render visual-regression baselines (visual-baselines job) instead of running the suite"
         type: boolean
         default: false
+      debug_traces:
+        description: "Keep traces + screenshots of failed tests, uploaded ENCRYPTED (needs the TRACE_PASSPHRASE secret)"
+        type: boolean
+        default: false
   schedule:
     - cron: "0 2 * * *" # nightly at 02:00 UTC
 
@@ -73,9 +77,24 @@ jobs:
         shardIndex: [1, 2]
         shardTotal: [2]
     name: test (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    env:
+      # "1" only on a manual run with debug_traces checked (see playwright.config.ts).
+      CI_TRACES: ${{ github.event.inputs.debug_traces == 'true' && '1' || '0' }}
 
     steps:
       - uses: actions/checkout@v7
+
+      # Debug-trace runs upload failure data encrypted, so the passphrase must
+      # exist before any test runs; stop now rather than after a 3-minute run.
+      - name: Check trace passphrase
+        if: env.CI_TRACES == '1'
+        env:
+          TRACE_PASSPHRASE: ${{ secrets.TRACE_PASSPHRASE }}
+        run: |
+          if [ -z "$TRACE_PASSPHRASE" ]; then
+            echo "::error::debug_traces needs the TRACE_PASSPHRASE repository secret (see README: Debugging a CI failure)."
+            exit 1
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -143,21 +162,40 @@ jobs:
 
       # Upload this shard's blob report only on SUCCESS. This repo is public, so we
       # must not upload failure artifacts: failed-test page snapshots can embed
-      # filled-in login fields (traces and screenshots are already off on CI).
-      # To debug a failure, read the job log or reproduce locally.
+      # filled-in login fields (traces and screenshots are off on normal CI runs).
+      # Debug-trace runs never upload a plain report: even a passing shard can
+      # hold the trace of a flaky test's failed first attempt.
       - name: Upload blob report
         uses: actions/upload-artifact@v7
-        if: success()
+        if: success() && env.CI_TRACES != '1'
         with:
           name: blob-report-${{ matrix.shardIndex }}
           path: blob-report/
           retention-days: 1
 
+      # Debug-trace runs only: this shard's traces, screenshots and blob report,
+      # encrypted with TRACE_PASSPHRASE (AES-256), kept for 2 days.
+      - name: Encrypt traces
+        if: ${{ !cancelled() && env.CI_TRACES == '1' }}
+        env:
+          TRACE_PASSPHRASE: ${{ secrets.TRACE_PASSPHRASE }}
+        run: bash scripts/encrypt-traces.sh debug-traces.tar.gz.gpg test-results blob-report
+
+      - name: Upload encrypted traces
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && env.CI_TRACES == '1' }}
+        with:
+          name: debug-traces-${{ matrix.shardIndex }}
+          path: debug-traces.tar.gz.gpg
+          if-no-files-found: ignore
+          retention-days: 2
+
   # Merge the shards' blob reports into ONE HTML report, so the result reads like
   # a single run. Runs only when every shard passed (same public-repo rule as above).
   merge-reports:
     needs: test
-    if: success()
+    # Not on debug-trace runs: their shards upload only encrypted data.
+    if: success() && github.event.inputs.debug_traces != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -199,8 +237,20 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.event.inputs.update_visual_baselines != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CI_TRACES: ${{ github.event.inputs.debug_traces == 'true' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Check trace passphrase
+        if: env.CI_TRACES == '1'
+        env:
+          TRACE_PASSPHRASE: ${{ secrets.TRACE_PASSPHRASE }}
+        run: |
+          if [ -z "$TRACE_PASSPHRASE" ]; then
+            echo "::error::debug_traces needs the TRACE_PASSPHRASE repository secret (see README: Debugging a CI failure)."
+            exit 1
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -228,14 +278,30 @@ jobs:
           GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
           GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
 
-      # Same public-repo rule as the main test job: report only on success.
+      # Same public-repo rule as the main test job: report only on success, and
+      # on debug-trace runs only encrypted.
       - name: Upload HTML report
         uses: actions/upload-artifact@v7
-        if: success()
+        if: success() && env.CI_TRACES != '1'
         with:
           name: playwright-report-cross-browser
           path: playwright-report/
           retention-days: 14
+
+      - name: Encrypt traces
+        if: ${{ !cancelled() && env.CI_TRACES == '1' }}
+        env:
+          TRACE_PASSPHRASE: ${{ secrets.TRACE_PASSPHRASE }}
+        run: bash scripts/encrypt-traces.sh debug-traces.tar.gz.gpg test-results playwright-report
+
+      - name: Upload encrypted traces
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && env.CI_TRACES == '1' }}
+        with:
+          name: debug-traces-cross-browser
+          path: debug-traces.tar.gz.gpg
+          if-no-files-found: ignore
+          retention-days: 2
 
   # Manual only (Run workflow → update_visual_baselines). Renders the visual
   # regression baselines on the same runner image that compares them, then
