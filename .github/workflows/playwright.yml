@@ -57,6 +57,16 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The suite is split across parallel machines (shards). Each shard runs its
+    # own setup and teardown projects for the tests it gets, and each run has its
+    # own run id, so a shard's cleanup never deletes another shard's data.
+    # To scale, add entries to shardIndex and raise shardTotal to match.
+    strategy:
+      fail-fast: false # let every shard finish, so all failures are reported
+      matrix:
+        shardIndex: [1, 2]
+        shardTotal: [2]
+    name: test (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
 
     steps:
       - uses: actions/checkout@v7
@@ -78,9 +88,11 @@ jobs:
 
       - name: Run tests
         # Smoke + regression. @perf runs only in the scheduled load-tests job below.
-        run: npx playwright test --grep-invert @perf
+        run: npx playwright test --grep-invert @perf --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           CI: true
+          # Write a blob report (merged into one HTML report by merge-reports).
+          PLAYWRIGHT_BLOB: "1"
           # Credentials — set in GitHub → Settings → Secrets and variables → Actions.
           # rahulshettyacademy account (client/events/angular/k6)
           RSA_EMAIL: ${{ secrets.RSA_EMAIL }}
@@ -123,15 +135,49 @@ jobs:
       #     GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
       #     GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
 
-      # Publish the HTML report only on SUCCESS. This repo is public, so we must not
-      # upload failure artifacts: Playwright traces capture login request bodies and
-      # bearer tokens, and failed-test page snapshots embed filled-in password fields.
-      # A green run's report contains none of that (no traces/screenshots/snapshots).
-      # To debug a failure with traces, run locally (npx playwright show-trace) or make
-      # the repo private and re-enable a failure-artifact upload.
-      - name: Upload HTML report
+      # Upload this shard's blob report only on SUCCESS. This repo is public, so we
+      # must not upload failure artifacts: failed-test page snapshots can embed
+      # filled-in login fields (traces and screenshots are already off on CI).
+      # To debug a failure, read the job log or reproduce locally.
+      - name: Upload blob report
         uses: actions/upload-artifact@v7
         if: success()
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report/
+          retention-days: 1
+
+  # Merge the shards' blob reports into ONE HTML report, so the result reads like
+  # a single run. Runs only when every shard passed (same public-repo rule as above).
+  merge-reports:
+    needs: test
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download blob reports
+        uses: actions/download-artifact@v8
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge into one HTML report
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

@@ -11,6 +11,8 @@ module.exports = tseslint.config(
       "dist/",
       "playwright-report/",
       "test-results/",
+      "blob-report/",
+      "all-blob-reports/",
       "allure-report/",
       "allure-results/",
       "results/",

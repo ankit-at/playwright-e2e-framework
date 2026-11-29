@@ -250,6 +250,7 @@ npm run load:k6-browser   # browser load test (Chromium from your Playwright cac
 
 - A secret-free **`validate`** job (type-check, lint, `playwright test --list`) runs on every push and PR, including Dependabot and fork PRs.
 - The main **`test`** job installs Chromium on the GitHub-hosted runner and runs the suite with the app-login secrets. It is skipped for Dependabot and fork PRs, which have no access to secrets.
+- The `test` job is **sharded**: a matrix runs the suite as 2 parallel shards (`--shard=1/2`, `--shard=2/2`). Each shard runs its own setup and teardown projects with its own run id, so one shard's cleanup never touches another's data. Shards write **blob reports**, and a `merge-reports` job combines them into one HTML report. To scale, add shard indexes and raise `shardTotal`.
 - The **[Azure Playwright Workspaces](https://aka.ms/pww)** steps (`--config=playwright.service.config.ts --workers=5`, authenticated via `azure/login` + `AZURE_SECRET` and `PLAYWRIGHT_SERVICE_URL`) are kept in the workflow but **commented out** until an Azure subscription is attached.
 - Node 24, least-privilege `GITHUB_TOKEN` (`contents: read`), `NODE_OPTIONS=--disable-warning=DEP0040`.
 - The HTML report is uploaded **only on success** — this repo is public, and traces/screenshots can capture credentials, so failure artifacts are deliberately not published (reproduce failures locally instead).
