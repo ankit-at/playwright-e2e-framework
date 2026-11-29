@@ -19,6 +19,7 @@ export const TAG = {
   e2e: "@e2e",
   mock: "@mock",
   security: "@security",
+  a11y: "@a11y",
 } as const;
 
 export const TIER_TAGS: readonly string[] = [TAG.smoke, TAG.regression, TAG.perf];

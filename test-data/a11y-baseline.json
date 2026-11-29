@@ -1,0 +1,17 @@
+{
+  "eventhub-login": {
+    "color-contrast": 3
+  },
+  "eventhub-events": {
+    "color-contrast": 6,
+    "select-name": 2
+  },
+  "client-login": {
+    "link-name": 4
+  },
+  "protocommerce-login": {
+    "color-contrast": 3,
+    "html-has-lang": 1,
+    "select-name": 1
+  }
+}
