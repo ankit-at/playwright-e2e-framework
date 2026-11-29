@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 import testData from "../../config/testData";
 import { EventHubApi } from "../../api/eventHubApi";
 import { expectJson } from "../../api/http";
-import { EventHubAuth, EventHubEventList, EventHubBookingCreated } from "../../api/schemas";
+import { EventHubAuth } from "../../api/schemas";
+import { buildEvent } from "../../test-data/factories";
 import { LoginPage, BookingDetailsPage } from "../../pages/eventhub";
 import { TAG } from "../../config/tags";
 
@@ -24,52 +25,26 @@ test.describe("Booking authorization — cross-user access is denied (IDOR)", { 
 
     const { token } = await expectJson(loginRes, EventHubAuth, "POST /auth/login");
 
-    // Step 2 — Get events
-    const eventsRes = await api.getEvents(token);
-    expect(eventsRes.status()).toBe(200);
-
-    const { data: events } = await expectJson(eventsRes, EventHubEventList, "GET /events");
-    expect(events.length).toBeGreaterThan(0);
-
-    let yahooBookingId: string | number | undefined;
-
-    // Step 3 — Try booking events until one succeeds
-    for (const event of events) {
-      const bookingRes = await api.createBooking(token, {
-        eventId: event.id,
-        customerName: users.yahoo.name,
-        customerEmail: users.yahoo.email,
-        customerPhone: users.yahoo.phone,
-        quantity: 1,
-      });
-
-      console.log(`Booking event ${event.id} (${event.title}) -> ${bookingRes.status()}`);
-      // Do not log the raw booking response — it echoes customerEmail/customerPhone.
-
-      if (bookingRes.ok()) {
-        const booking = await expectJson(bookingRes, EventHubBookingCreated, "POST /bookings");
-        yahooBookingId = booking.data.id;
-        break;
-      }
-    }
-
-    expect(yahooBookingId, "Unable to create a booking for any available event").toBeTruthy();
-
+    // Step 2 — As Yahoo, create an event and book it (via the API). Yahoo books
+    // its OWN fresh event, so the booking always succeeds — no need to loop over
+    // the demo events hoping one is bookable.
+    const event = await api.createEvent(token, buildEvent());
     try {
-      // Step 4 — Login as Gmail user (via the UI)
+      const booking = await api.bookEvent(token, event.id, users.yahoo, 1);
+
+      // Step 3 — Login as Gmail user (via the UI)
       await new LoginPage(page).login(users.gmail.email, users.gmail.password);
 
-      // Step 5 — Attempt IDOR access
+      // Step 4 — Attempt IDOR access to Yahoo's booking
       const bookingDetails = new BookingDetailsPage(page);
-      await bookingDetails.open(yahooBookingId!);
+      await bookingDetails.open(booking.id);
 
-      // Step 6 — Verify authorization protection
+      // Step 5 — Verify authorization protection
       await expect(bookingDetails.accessDeniedHeading).toBeVisible();
       await expect(bookingDetails.accessDeniedMessage).toBeVisible();
     } finally {
-      // Free the Yahoo account's booking slot (the sandbox keeps at most 9).
-      const cleanup = await api.deleteBooking(token, yahooBookingId!);
-      if (!cleanup.ok()) console.warn(`[cleanup] booking not deleted (HTTP ${cleanup.status()})`);
+      // Deleting the event also deletes the booking, freeing Yahoo's sandbox slots.
+      await api.deleteEvent(token, event.id);
     }
   });
 });

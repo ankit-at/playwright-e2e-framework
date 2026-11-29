@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npx playwright test --grep-invert @perf",
@@ -38,6 +38,7 @@
     "dotenv": "^17.4.2",
     "esbuild": "^0.28.1",
     "eslint": "^10.4.0",
+    "eslint-plugin-playwright": "^2.12.2",
     "globals": "^17.6.0",
     "patch-package": "^8.0.1",
     "tsx": "^4.22.4",

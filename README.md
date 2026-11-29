@@ -322,12 +322,12 @@ To add an environment, create `config/environments/<name>.ts` (typed by `Environ
 
 ```bash
 npm run typecheck   # tsc --noEmit against tsconfig.json (strict)
-npm run lint        # eslint . (typescript-eslint)
+npm run lint        # eslint . --max-warnings=0 (typescript-eslint + eslint-plugin-playwright)
 npm run lint:fix    # auto-fix
 npm run check:tags  # every test has exactly one tier tag (@smoke / @regression / @perf)
 ```
 
-ESLint uses the **flat config** format in `eslint.config.js` (`typescript-eslint` recommended rules for `.ts`; the config file itself stays CommonJS `.js`).
+ESLint uses the **flat config** format in `eslint.config.js`: `typescript-eslint` recommended rules for all `.ts`, plus **`eslint-plugin-playwright`**'s recommended rules for `tests/` and `fixtures/`. The plugin catches Playwright-specific mistakes such as a missing `await` on an assertion (which silently never runs), `test.only`, `waitForTimeout`, `networkidle`, conditional or missing `expect`s and non-web-first assertions. Warnings fail the lint (`--max-warnings=0`), so CI enforces them. Setup and teardown files are exempt from the "must assert" and "no conditionals" rules, because they arrange and clean up rather than test.
 
 ---
 

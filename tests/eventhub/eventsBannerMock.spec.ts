@@ -27,6 +27,6 @@ test.describe("Events sandbox banner (API mocked)", { tag: [TAG.smoke, TAG.ui, T
 
     await expect(eventsPage.eventCards.first()).toBeVisible();
     await expect(eventsPage.eventCards).toHaveCount(4);
-    await expect(eventsPage.sandboxBanner).not.toBeVisible();
+    await expect(eventsPage.sandboxBanner).toBeHidden();
   });
 });

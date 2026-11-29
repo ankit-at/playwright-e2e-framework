@@ -1,6 +1,7 @@
 const js = require("@eslint/js");
 const tseslint = require("typescript-eslint");
 const globals = require("globals");
+const playwright = require("eslint-plugin-playwright");
 
 module.exports = tseslint.config(
   {
@@ -36,6 +37,21 @@ module.exports = tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+    },
+  },
+  {
+    // Playwright-specific rules for tests and fixtures: missing awaits, fixed
+    // sleeps, networkidle, conditional or missing expects, focused/skipped tests…
+    ...playwright.configs["flat/recommended"],
+    files: ["tests/**/*.ts", "fixtures/**/*.ts"],
+  },
+  {
+    // Setup/teardown projects arrange and clean up; they are not tests of the app.
+    // Teardown cleanup is deliberately best-effort (it branches on API results).
+    files: ["tests/**/*.setup.ts", "tests/**/*.teardown.ts"],
+    rules: {
+      "playwright/expect-expect": "off",
+      "playwright/no-conditional-in-test": "off",
     },
   },
   {
