@@ -16,10 +16,10 @@ import { environments, type EnvName, type EnvironmentConfig } from "./environmen
 // .env holds the secrets; seed.env holds non-secret run settings (FAKER_SEED).
 // dotenv never overrides a variable that is already set, so the shell / CI wins,
 // then .env, then seed.env. Both files are gitignored and optional.
-dotenv.config({
-  path: [path.resolve(__dirname, "..", ".env"), path.resolve(__dirname, "..", "seed.env")],
-  quiet: true,
-});
+/** Non-secret run settings; global-setup records each run's FAKER_SEED here. */
+export const seedEnvPath = path.resolve(__dirname, "..", "seed.env");
+
+dotenv.config({ path: [path.resolve(__dirname, "..", ".env"), seedEnvPath], quiet: true });
 
 const envNames = Object.keys(environments) as [EnvName, ...EnvName[]];
 
