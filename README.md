@@ -37,7 +37,7 @@ A full-stack test automation suite written in **strict TypeScript** (Playwright 
 - **Type Safety & Linting** — `tsc --noEmit` + `typescript-eslint` keep the suite clean.
 - **CI/CD** — automated on-push and nightly pipelines on both **GitHub Actions** and **Jenkins**.
 
-> **31 independent tests across 17 spec files**, in 4 per-app projects (plus login setup and cleanup projects), all on Chromium against live practice sites.
+> **35 independent tests across 20 spec files**, in 4 per-app projects (plus login setup and cleanup projects), all on Chromium against live practice sites.
 
 ---
 
@@ -86,6 +86,7 @@ tests/  ──  specs: arrange + assert only (no raw selectors / URLs / creds)
 - **Central actions (`pages/actions.ts`).** A `PageActions` class groups every generic interaction — *navigation, form, wait, text, dialog, tab/window, table, file, frame*. `BasePage` exposes `this.actions`, so a selector or timing tweak for "fill", "click", or "read a table" changes one method, not 19 page objects.
 - **One `test` for every spec.** `fixtures/index.ts` merges the per-app fixture sets with `mergeTests()`, so any spec can request any page object or API client by name (`clientLoginPage`, `eventHubApi`, `productsPage`, …). Fixtures stay lazy, and names are unique across apps.
 - **Page objects hold no assertions.** Assertions live in specs, so one page object serves both success and failure tests.
+- **Accessibility as a regression check.** `@axe-core/playwright` scans the EventHub login and events pages, the client-shop login and the ProtoCommerce login against WCAG 2.1 A/AA (`tests/*/a11y.spec.ts`, tagged `@a11y`). These third-party pages already break some serious rules (e.g. colour contrast), so each page has a baseline in `test-data/a11y-baseline.json`, and a test fails when a serious or critical rule **not** in its baseline starts failing. Known violations are listed in the report, and the full axe results are attached. Re-record with `A11Y_UPDATE_BASELINE=1 npx playwright test --grep @a11y --workers=1`.
 - **Seed through the API, verify in the UI.** A test that is about booking or refunds gets its data from fixtures, not from clicking through other screens first: `seedEvent()` creates an event via the API (deleted after the test) and `seedBooking(eventId, quantity)` books it. Only `events.spec.ts` still creates its event through the admin form, because that form is what it covers.
 - **Checked API responses.** Every response the suite relies on goes through `expectJson(res, Schema, "POST /path")` (`api/http.ts`). A non-2xx status fails at once with the API's own message, and the body is validated against a zod contract in `api/schemas.ts`, so a removed or retyped field fails with its path (`data[0].id: expected number`) instead of an `undefined` later. Error messages never include raw bodies, which can echo personal data.
 - **Data factories, not hard-coded data.** `test-data/factories.ts` builds realistic, unique records with faker (`buildEvent()`, `buildCustomer()`, `buildCard()`, each with overrides). Created records start with `E2E` and carry a random id, so parallel runs never collide and leftovers are easy to find; event dates are always in the future. Set `FAKER_SEED` to reproduce the same names and emails. Page objects take complete data objects and hold no default values.
@@ -119,7 +120,8 @@ playwright-e2e-framework/
 │   ├── eventHubMocks.ts              # events-listing route stub
 │   └── ecomMocks.ts                  # empty orders / products route stubs
 ├── fixtures/
-│   ├── index.ts                      # ★ mergeTests() of the four sets below — specs import from here
+│   ├── index.ts                      # ★ mergeTests() of the sets below — specs import from here
+│   ├── a11y.fixtures.ts              # expectNoNewA11yViolations(): axe scan vs recorded baseline
 │   ├── eventhub.fixtures.ts          # EventHub page objects + api + seedEvent / seedBooking
 │   ├── client.fixtures.ts            # RSA client page objects + EcomApi
 │   ├── protocommerce.fixtures.ts     # ProtoCommerce page objects
@@ -135,6 +137,7 @@ playwright-e2e-framework/
 │   └── perf.ts                       # percentile / summary stats for the perf benchmark
 ├── test-data/
 │   ├── factories.ts                  # buildEvent / buildCustomer / buildCard (faker, E2E-prefixed)
+│   ├── a11y-baseline.json            # known serious/critical axe violations per page
 │   └── *.json                        # mock payloads (sixEvents / fourEvents)
 ├── tests/                            # specs, one folder per Playwright project
 │   ├── client/                       #   RSA e-commerce: UI, API, hybrid, performance

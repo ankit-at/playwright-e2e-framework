@@ -13,6 +13,7 @@ import { clientTest } from "./client.fixtures";
 import { eventHubTest } from "./eventhub.fixtures";
 import { protoCommerceTest } from "./protocommerce.fixtures";
 import { practiceTest } from "./practice.fixtures";
+import { a11yTest } from "./a11y.fixtures";
 
-export const test = mergeTests(clientTest, eventHubTest, protoCommerceTest, practiceTest);
+export const test = mergeTests(clientTest, eventHubTest, protoCommerceTest, practiceTest, a11yTest);
 export { expect };
