@@ -155,7 +155,8 @@ export default defineConfig({
     // EventHub locates many controls by data-testid — make getByTestId target it.
     testIdAttribute: "data-testid",
     navigationTimeout: 60000, // rahulshettyacademy.com can be slow on CI runners
-    headless: true,
+    // HEADED=1 (the manual CI run's "headed" input, or locally) shows the browsers.
+    headless: process.env.HEADED !== "1",
     // Traces/screenshots capture login request bodies, bearer tokens and filled-in
     // password fields. This repo is PUBLIC and its CI artifacts are downloadable by
     // anyone, so CI normally doesn't generate them (even a flaky-then-passed test

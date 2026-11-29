@@ -365,6 +365,7 @@ Credentials are **never committed** — they come only from the environment (a g
 | `REQUIRED_SECRETS` | Optional: check only these secrets (used by the performance jobs) |
 | `SKIP_SECRETS_CHECK` | Optional: `1` skips the credential check (login-free tests only) |
 | `CI_TRACES` | CI only: `1` keeps traces and screenshots of failed tests. Set by the manual **debug_traces** run, not by hand |
+| `HEADED` | Optional: `1` runs the browsers headed. On CI it is set by a manual run with **headed** checked, which also wraps Playwright in `xvfb-run` (runners have no display) |
 | `TRACE_PASSPHRASE` | GitHub secret: encrypts the **debug_traces** artifacts (not needed locally) |
 
 `config/env.ts` validates these with zod, and `config/global-setup.ts` stops the run before any test starts if one is missing, naming it (never printing values). `playwright test --list` and type-checking need no secrets. In Jenkins they are bound per-stage via the `credentials()` helper.

@@ -15,6 +15,10 @@ on:
         description: "Keep traces + screenshots of failed tests, uploaded ENCRYPTED (needs the TRACE_PASSPHRASE secret)"
         type: boolean
         default: false
+      headed:
+        description: "Run the test and cross-browser jobs in headed browsers (under a virtual display, xvfb)"
+        type: boolean
+        default: false
   schedule:
     - cron: "0 2 * * *" # nightly at 02:00 UTC
 
@@ -80,6 +84,9 @@ jobs:
     env:
       # "1" only on a manual run with debug_traces checked (see playwright.config.ts).
       CI_TRACES: ${{ github.event.inputs.debug_traces == 'true' && '1' || '0' }}
+      # "1" only on a manual run with headed checked: headless off (playwright.config.ts),
+      # and the run step wraps Playwright in xvfb-run since runners have no display.
+      HEADED: ${{ github.event.inputs.headed == 'true' && '1' || '0' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -113,7 +120,7 @@ jobs:
 
       - name: Run tests
         # Smoke + regression. @perf runs only in the scheduled load-tests job below.
-        run: npx playwright test --grep-invert @perf --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: ${{ env.HEADED == '1' && 'xvfb-run -a ' || '' }}npx playwright test --grep-invert @perf --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           CI: true
           # Write a blob report (merged into one HTML report by merge-reports).
@@ -329,6 +336,9 @@ jobs:
     timeout-minutes: 30
     env:
       CI_TRACES: ${{ github.event.inputs.debug_traces == 'true' && '1' || '0' }}
+      # "1" only on a manual run with headed checked: headless off (playwright.config.ts),
+      # and the run step wraps Playwright in xvfb-run since runners have no display.
+      HEADED: ${{ github.event.inputs.headed == 'true' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -355,7 +365,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run tests on Firefox and WebKit
-        run: npx playwright test --grep-invert @perf --project='*-firefox' --project='*-webkit'
+        run: ${{ env.HEADED == '1' && 'xvfb-run -a ' || '' }}npx playwright test --grep-invert @perf --project='*-firefox' --project='*-webkit'
         env:
           CI: true
           CROSS_BROWSER: "1"
