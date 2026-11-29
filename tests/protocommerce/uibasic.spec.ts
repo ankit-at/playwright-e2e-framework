@@ -39,10 +39,9 @@ test("UI Basics Elements Handling", { tag: [TAG.regression, TAG.ui] }, async ({ 
   await expect(protoLoginPage.roleDropdown).toHaveValue("consult");
 
   // Radio buttons
-  await protoLoginPage.radioByValue("user").check();
+  await protoLoginPage.chooseUserRole(); // picks "user" and accepts its modal safely
   await expect(protoLoginPage.radioByValue("user")).toBeChecked();
-
-  await protoLoginPage.okayButton.click();
+  await expect(protoLoginPage.userRoleModal).toBeHidden();
 
   await protoLoginPage.radioByValue("admin").check();
   await expect(protoLoginPage.radioByValue("admin")).toBeChecked();
