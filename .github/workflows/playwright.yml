@@ -120,7 +120,9 @@ jobs:
 
       - name: Run tests
         # Smoke + regression. @perf runs only in the scheduled load-tests job below.
-        run: ${{ env.HEADED == '1' && 'xvfb-run -a ' || '' }}npx playwright test --grep-invert @perf --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        # Headed runs also skip @visual: its baselines are headless renders, and a headed
+        # window has a scrollbar that makes the page ~15px narrower.
+        run: ${{ env.HEADED == '1' && 'xvfb-run -a ' || '' }}npx playwright test --grep-invert "${{ env.HEADED == '1' && '@perf|@visual' || '@perf' }}" --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           CI: true
           # Write a blob report (merged into one HTML report by merge-reports).
